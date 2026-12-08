@@ -4973,17 +4973,21 @@ body:not([data-step="step2"]) .bar-back {
 /* ========================================
    첫 화면 Figma 시안 (2026-12-08)
    ======================================== */
-/* 머리줄: 첫 화면은 "국민노무법인"만 (앱 이름은 아래 큰 제목), 상담은 옅은 파랑 채움 */
-body[data-step="step2"] .app-brand img,
-body[data-step="step2"] .app-name {
+/* 첫 화면: 머리줄 없음 (제목 줄 오른쪽에 상담), 맨 아래 "입력값은 저장되지 않아요"도 뺌(생년월을 안 받음) */
+body[data-step="step2"] .app-bar,
+body[data-step="step2"] footer .note {
     display: none;
 }
 
-body[data-step="step2"] .app-org {
-    display: inline;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text);
+.main-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.main-call {
+    flex: none;
 }
 
 body[data-step="step2"] .bar-call {
@@ -4993,11 +4997,11 @@ body[data-step="step2"] .bar-call {
 
 /* 큰 제목 */
 .main-hero {
-    padding: 22px 2px 18px;
+    padding: 24px 2px 18px;
 }
 
 .main-title {
-    font-size: 28px;
+    font-size: 24px;
     font-weight: 800;
     line-height: 1.2;
     letter-spacing: -0.04em;
@@ -5116,16 +5120,12 @@ body[data-step="step2"] .bar-call {
 }
 
 @media (min-width: 900px) {
-    body[data-step="step2"] .app-org {
-        font-size: 16px;
-    }
-
     .main-hero {
-        padding: 52px 0 28px;
+        padding: 40px 0 26px;
     }
 
     .main-title {
-        font-size: 48px;
+        font-size: 34px;
     }
 
     .main-sub {

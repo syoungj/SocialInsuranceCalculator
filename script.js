@@ -627,7 +627,7 @@ function calculateMain(fromButton) {
 
     // 폰: 계산하기를 누르면 전환 단추가 맨 위에 오게 내려 줌 (결과가 바로 보이게)
     if (fromButton && window.innerWidth < 900) {
-        const top = document.getElementById('mainSwitch').getBoundingClientRect().top + window.scrollY - 84;
+        const top = document.getElementById('mainSwitch').getBoundingClientRect().top + window.scrollY - 16;
         window.scrollTo({ top, behavior: 'smooth' });
     }
 }
