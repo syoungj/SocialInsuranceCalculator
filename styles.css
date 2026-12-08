@@ -4973,9 +4973,8 @@ body:not([data-step="step2"]) .bar-back {
 /* ========================================
    첫 화면 Figma 시안 (2026-12-08)
    ======================================== */
-/* 첫 화면: 머리줄 없음 (제목 줄 오른쪽에 상담), 맨 아래 "입력값은 저장되지 않아요"도 뺌(생년월을 안 받음) */
-body[data-step="step2"] .app-bar,
-body[data-step="step2"] footer .note {
+/* 첫 화면: 머리줄 없음 (제목 줄 오른쪽에 상담) */
+body[data-step="step2"] .app-bar {
     display: none;
 }
 
