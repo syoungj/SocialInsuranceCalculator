@@ -527,6 +527,24 @@ function clearAgeGroup(group) {
     group.querySelectorAll('input[data-age]').forEach(c => { c.checked = false; });
 }
 
+// 결과 표 줄 안에 넣는 나이 스위치 (외국인·보험별) — handler는 바뀐 값을 받아 다시 계산하는 함수 이름
+function ageSwitchHTML(age, on, handler) {
+    const note = age === 65 ? '<span class="age-toggle-note">65세 이후 입사는 실업급여 제외</span>' : '';
+    return `<label class="age-toggle"><input type="checkbox" data-age="${age}"${on ? ' checked' : ''} onchange="${handler}(this)"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">${age}세 이상</span>${note}</label>`;
+}
+
+// 60·65 스위치 값 바꾸기 — 65를 켜면 60도, 60을 끄면 65도 (첫 화면과 같은 규칙)
+function applyAgeSwitch(state, input) {
+    const on = input.checked;
+    if (input.dataset.age === '60') {
+        state.pension = on;
+        if (!on) state.employment = false;
+    } else {
+        state.employment = on;
+        if (on) state.pension = true;
+    }
+}
+
 // 결과·자세히에 보일 나이 표시 (해당 없으면 빈 글자)
 function ageLabel(a) {
     if (!a) return '';
@@ -2051,7 +2069,7 @@ function clearMainFields() {
 function clearExpertFields() {
     document.getElementById('foreignerVisa').value = '';
     document.getElementById('foreignerCountry').value = '';
-    clearAgeGroup(document.getElementById('foreignerAge'));
+    foreignerAge = { manual: true, pension: false, employment: false };
     document.getElementById('foreignerSalary').value = '';
     document.getElementById('foreignerIndustryType').value = '';
     document.getElementById('foreignerCompanySize').value = '0';
@@ -2627,6 +2645,9 @@ function computeForeignerShares(salary, birthDate, industryIdx, pensionApplies, 
 
 function buildForeignerCalcHTML(salary, visa, pensionApplies, employmentMode, w, e, ltcOff) {
     const n = v => formatNumber(v);
+    // 나이 스위치: 국민연금이 적용될 때 60세, 고용보험 실업급여까지 낼 때 65세 (첫 화면처럼 결과 줄 안에서 바로)
+    const age60 = pensionApplies ? ageSwitchHTML(60, foreignerAge.pension, 'setForeignerAge') : '';
+    const age65 = employmentMode === 'all' ? ageSwitchHTML(65, foreignerAge.employment, 'setForeignerAge') : '';
     const sub = text => `<span class="fr-cell-sub">${text}</span>`;
     const employmentZeroReason = {
         stabilityOnly: '실업급여 미가입',
@@ -2665,10 +2686,10 @@ function buildForeignerCalcHTML(salary, visa, pensionApplies, employmentMode, w,
             <table class="xp-table fr-table">
                 <thead><tr><th scope="col">항목</th><th scope="col">근로자 공제</th><th scope="col">사업주 부담</th></tr></thead>
                 <tbody>
-                    <tr><td>국민연금</td><td>${pensionCell(w.pension, w.pensionExempt)}</td><td>${pensionCell(e.pensionEmployer, e.pensionExempt)}</td></tr>
+                    <tr><td>국민연금${age60}</td><td>${pensionCell(w.pension, w.pensionExempt)}</td><td>${pensionCell(e.pensionEmployer, e.pensionExempt)}</td></tr>
                     <tr><td>건강보험</td><td>${n(w.health)}</td><td>${n(e.healthEmployer)}</td></tr>
                     <tr><td>장기요양보험</td><td>${ltcOff ? `0${sub('가입제외 신청')}` : n(w.longterm)}</td><td>${ltcOff ? `0${sub('가입제외 신청')}` : n(e.longtermEmployer)}</td></tr>
-                    <tr><td>고용보험</td><td>${workerEmploymentCell}</td><td>${employerEmploymentCell}</td></tr>
+                    <tr><td>고용보험${age65}</td><td>${workerEmploymentCell}</td><td>${employerEmploymentCell}</td></tr>
                     <tr><td>산재보험</td><td class="xp-off">—</td><td>${accidentCell}</td></tr>
                     <tr class="xp-sum-row"><td>합계</td><td class="xp-sum-accent">${n(w.total)}</td><td class="xp-sum-accent">${n(e.total)}</td></tr>
                     <tr class="fr-net-row"><td>4대보험 제외</td><td>${n(w.netPay)}</td><td></td></tr>${dnRows}
@@ -2954,13 +2975,21 @@ function showForeignerCalcForm() {
     document.getElementById('foreignerCalcBox').style.display = 'block';
 }
 
-// 2단계: 원할 때만 월급여(+나이 켜기/끄기)를 넣어 위 판정대로 보험료 계산
+// 외국인 보험료 계산의 나이 스위치 값 (결과 표 안 스위치로 바꿈)
+let foreignerAge = { manual: true, pension: false, employment: false };
+
+function setForeignerAge(input) {
+    applyAgeSwitch(foreignerAge, input);
+    calculateForeignerPremium();
+}
+
+// 2단계: 원할 때만 월급여를 넣어 위 판정대로 보험료 계산 (나이는 결과 표 안 스위치)
 function calculateForeignerPremium() {
     if (!foreignerVerdict) return;
     const { visa, country, excluded } = foreignerVerdict;
     const errorEl = document.getElementById('foreignerCalcError');
     const resultEl = document.getElementById('foreignerCalcResult');
-    const birthDate = readAgeGroup(document.getElementById('foreignerAge'));  // 나이 켜기/끄기
+    const birthDate = foreignerAge;  // 결과 표 안 나이 스위치 값
     const salaryVal = parseMoney(document.getElementById('foreignerSalary').value.trim());
 
     if (!salaryVal || salaryVal <= 0) {
@@ -3001,6 +3030,14 @@ function calculateForeignerPremium() {
 // ---- 보험별 계산 ----
 // 급여 + 체크한 보험만 바로 계산 (체크·급여를 바꾸면 즉시 다시 계산). 나이는 결과 아래 "나이 반영"으로만 넣음
 let insCalc = null;        // 마지막 계산 결과 (PDF 저장 시 재사용)
+
+// 보험별 계산의 나이 스위치 값 (결과 표 국민연금·고용보험 줄 안 스위치로 바꿈)
+let insAge = { manual: true, pension: false, employment: false };
+
+function setInsAge(input) {
+    applyAgeSwitch(insAge, input);
+    renderInsurance();
+}
 
 function insPicked() {
     return [...document.querySelectorAll('input[name="insPick"]:checked')].map(c => c.value);
@@ -3060,7 +3097,6 @@ function renderInsurance() {
     const sizeIdx = parseInt(document.getElementById('insCompanySize').value || '0', 10);
     const stabilityRate = EMPLOYMENT_STABILITY_RATES[sizeIdx].rate;
     const industry = industryIdx === '' ? null : INDUSTRY_RATES[parseInt(industryIdx, 10)];
-    const insAge = readAgeGroup(document.getElementById('insAgeBox'));  // 나이 켜기/끄기
     const w = computeWorkerShare(salary, insAge);
     const e = computeEmployerShare(salary, insAge, industryIdx, stabilityRate);
     const rows = buildInsuranceRows(picks, w, e, industry, stabilityRate);
@@ -3087,17 +3123,12 @@ function renderInsurance() {
         <table class="xp-table fr-table ins-table">
             <thead><tr><th scope="col">항목</th><th scope="col">근로자</th><th scope="col">사업주</th><th scope="col">합계</th></tr></thead>
             <tbody>
-                ${rows.map(r => `<tr><td>${r.name}${sub(withJikneungTip(r.rate))}</td>${cell(r.worker)}${employerCell(r)}<td class="xp-strong">${r.employer === null && r.worker === null ? '—' : n((r.worker || 0) + (r.employer || 0))}</td></tr>`).join('')}
+                ${rows.map(r => `<tr><td>${r.name}${sub(withJikneungTip(r.rate))}${r.name === '국민연금' ? ageSwitchHTML(60, insAge.pension, 'setInsAge') : r.name === '고용보험' ? ageSwitchHTML(65, insAge.employment, 'setInsAge') : ''}</td>${cell(r.worker)}${employerCell(r)}<td class="xp-strong">${r.employer === null && r.worker === null ? '—' : n((r.worker || 0) + (r.employer || 0))}</td></tr>`).join('')}
                 ${rows.length > 1 ? `<tr class="xp-sum-row"><td>합계</td><td class="xp-sum-accent">${n(workerSum)}</td><td class="xp-sum-accent">${n(employerSum)}</td><td class="xp-sum-accent">${n(workerSum + employerSum)}</td></tr>` : ''}
             </tbody>
         </table>
         ${notes.length ? `<ul class="fr-notes">${notes.map(t => `<li><span class="fr-mark" aria-hidden="true">※</span><span>${t}</span></li>`).join('')}</ul>` : ''}`;
 
-    // 나이 켜기/끄기: 국민연금을 골랐으면 60세, 고용보험을 골랐으면 65세만 보임
-    const ageMatters = picks.includes('pension') || picks.includes('employment');
-    document.getElementById('insAgeBox').style.display = ageMatters ? '' : 'none';
-    document.getElementById('insAge60').style.display = picks.includes('pension') ? '' : 'none';
-    document.getElementById('insAge65').style.display = picks.includes('employment') ? '' : 'none';
     box.style.display = 'block';
 }
 
@@ -3111,7 +3142,7 @@ function clearInsuranceFields() {
     document.querySelectorAll('input[name="insPick"]').forEach(c => { c.checked = false; });
     document.getElementById('insCompanySize').value = '0';
     document.getElementById('insIndustryType').value = '';
-    clearAgeGroup(document.getElementById('insAgeBox'));
+    insAge = { manual: true, pension: false, employment: false };
     renderInsurance();
 }
 
