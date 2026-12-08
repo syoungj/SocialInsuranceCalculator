@@ -450,7 +450,7 @@ let salary = 0;
 let birthDate = null;
 let calc = {};                    // 근로자(단일) 계산 결과 (두루누리 토글 시 재사용)
 let durunuriApplied = false;
-let empCalc = null;               // 사업주(기본, 직원 1명) 계산 결과 — { salary, industryIdx, birthEntered, share }
+let empCalc = null;               // 첫 화면 계산 결과 — { salary, industryIdx, share(사업주 몫), workerShare } (없으면 아직 계산 전)
 let empDurunuriApplied = false;
 let totalBillWorkersCalc = [];    // 전문가용 "한 달 총 부과 금액" — 근로자별 계산 결과 (PDF 저장 시 재사용)
 let totalBillOwnerCalc = null;    // 전문가용 "한 달 총 부과 금액" — 사업주 본인 계산 결과
@@ -465,13 +465,53 @@ function showStep(id) {
     window.scrollTo(0, 0);
 }
 
-// 선택 화면에서 근로자/사업주를 고르면 각자의 화면으로 전환
-function goToWorkerStep() {
-    showStep('stepWorker');
+// 첫 화면(기본 계산): 같은 급여로 근로자 몫(worker) / 사업주 몫(employer) 중 어느 결과를 볼지
+let mainMode = 'worker';
+
+function setMainMode(mode) {
+    mainMode = mode;
+    document.getElementById('step2').dataset.mode = mode;
+    [['modeWorkerBtn', 'worker'], ['modeEmployerBtn', 'employer']].forEach(([id, m]) => {
+        const btn = document.getElementById(id);
+        btn.classList.toggle('current', m === mode);
+        btn.setAttribute('aria-pressed', m === mode);
+    });
+    showMainResult();
 }
 
-function goToEmployerStep() {
-    showStep('stepEmployer');
+// 계산한 결과가 있으면 지금 고른 쪽 결과만 보임
+function showMainResult() {
+    const has = !!empCalc;
+    document.getElementById('workerResultSection').style.display = has && mainMode === 'worker' ? 'block' : 'none';
+    document.getElementById('employerResultSection').style.display = has && mainMode === 'employer' ? 'block' : 'none';
+}
+
+// 결과 안 나이 켜기/끄기 — 생년월 대신 눌러서 고름
+// 60세 이상: 국민연금 제외 / 65세 이상(65세 이후 입사): 고용보험 실업급여분 제외
+// 65세 이후 입사면 60세 이상이기도 해서, 65를 켜면 60도 켜지고 60을 끄면 65도 꺼짐
+let ageOver60 = false;
+let ageOver65 = false;
+
+function mainAgeFlags() {
+    return { manual: true, pension: ageOver60, employment: ageOver65 };
+}
+
+function setAgeToggle(age, on) {
+    if (age === 60) {
+        ageOver60 = on;
+        if (!on) ageOver65 = false;
+    } else {
+        ageOver65 = on;
+        if (on) ageOver60 = true;
+    }
+    syncAgeToggles();
+    calculateMain();
+}
+
+function syncAgeToggles() {
+    document.querySelectorAll('#step2 .age-toggle input').forEach(el => {
+        el.checked = el.dataset.age === '60' ? ageOver60 : ageOver65;
+    });
 }
 
 // "199001" 6자리 문자열을 {year, month}로 변환 (형식이 이상하면 null)
@@ -502,6 +542,8 @@ function compareYearMonth(a, b) {
 // (생일이 속한 달의 다음 달부터 제외 시작 — 생일이 속한 달까지는 그대로 부과됨)
 // 근로자·사업주·상세 계산 전부 같은 생년월 기준으로 공통 사용 (bd 생략 시 전역 birthDate 사용)
 function calculateExemptions(bd = birthDate) {
+    // 첫 화면 나이 켜기/끄기 값 ({ manual: true, pension, employment }) — 날짜 계산 없이 그대로
+    if (bd && bd.manual) return { pensionExempt: !!bd.pension, employmentExempt: !!bd.employment, pensionExemptNextMonth: false, employmentExemptNextMonth: false };
     // 생년월을 넣지 않으면 만 60세 미만으로 보고 4대보험을 모두 계산
     if (!bd) return { pensionExempt: false, employmentExempt: false, pensionExemptNextMonth: false, employmentExemptNextMonth: false };
     const now = new Date();
@@ -551,36 +593,37 @@ function readOptionalBirth(inputId) {
     return bd ? { bd } : { error: true };
 }
 
-// 근로자(기본) 계산 — 급여만 있으면 계산. 생년월은 결과 아래 "나이 반영"에서 넣었을 때만 반영
-function calculateWorkerResult() {
-    const salaryVal = parseMoney(document.getElementById('workerSalary').value);
-    const errorEl = document.getElementById('workerInputError');
-    const birthErrorEl = document.getElementById('workerBirthError');
+// 첫 화면 계산 — 급여 하나로 근로자 몫·사업주 몫을 함께 계산해 두고, 전환 단추로 골라 봄
+// (나이는 결과 안 켜기/끄기, 산재는 결과 안 업종 고르기)
+function calculateMain() {
+    const salaryVal = parseMoney(document.getElementById('mainSalary').value);
+    const errorEl = document.getElementById('mainInputError');
 
     if (!salaryVal || salaryVal <= 0) {
         errorEl.style.display = 'block';
-        document.getElementById('workerResultSection').style.display = 'none';
-        document.getElementById('workerInputCard').classList.remove('compact');
+        empCalc = null;
+        showMainResult();
         return;
     }
     errorEl.style.display = 'none';
 
-    const birth = readOptionalBirth('workerBirth');
-    birthErrorEl.style.display = birth.error ? 'block' : 'none';
-    if (birth.error) return;
-
+    const age = mainAgeFlags();
     salary = salaryVal;
-    birthDate = birth.bd;
-    calc = computeWorkerShare(salary, birthDate);
-    calc.birthEntered = !!birthDate;
+    calc = computeWorkerShare(salary, age);
     durunuriApplied = false;
 
-    document.getElementById('workerAgeText').textContent = birthDate
-        ? `태어난 년월 ${birthLabel(birthDate)} 기준으로 계산했어요.`
-        : '만 60세 미만 기준이에요. 만 60세 이상은 국민연금, 만 65세 이상은 고용보험이 달라져요.';
-    document.getElementById('workerResultSection').style.display = 'block';
-    document.getElementById('workerInputCard').classList.add('compact');
+    const industryIdx = document.getElementById('employerIndustryType').value;
+    empCalc = {
+        salary,
+        industryIdx,
+        share: computeEmployerShare(salary, age, industryIdx),
+        workerShare: computeWorkerShare(salary, age),  // 근로자 부담분 — 화면엔 총액 한 줄, 상세는 PDF
+    };
+    empDurunuriApplied = false;
+
     renderResult();
+    renderEmployerResult();
+    showMainResult();
 }
 
 // 계산 결과를 화면에 반영
@@ -604,10 +647,6 @@ function renderResult() {
 
     // 나이 관련 예외는 실제로 해당될 때만 안내
     const notices = [];
-    if (calc.pensionExempt) notices.push('만 60세가 되어 국민연금은 계산에서 제외했어요.');
-    if (calc.employmentExempt) notices.push('만 65세가 되어 고용보험(실업급여)도 제외했어요.');
-    if (calc.pensionExemptNextMonth) notices.push('다음 달부터는 만 60세가 되어 국민연금이 제외돼요.');
-    if (calc.employmentExemptNextMonth) notices.push('다음 달부터는 만 65세가 되어 고용보험(실업급여)도 제외돼요.');
     if (!calc.pensionExempt) notices.push(...premiumLimitNotes(salary));
     else notices.push(...premiumLimitNotes(salary).filter(t => !t.startsWith('국민연금')));
     const ageNotice = document.getElementById('ageNotice');
@@ -625,42 +664,6 @@ function renderResult() {
     durunuriBtn.classList.remove('applied');
     document.getElementById('durunuriBanner').style.display = salary < 2700000 ? 'block' : 'none';
     document.getElementById('durunuriCapNotice').style.display = 'none';
-}
-
-// 사업주(기본) 계산 — 직원 1명 기준 사업주 부담 4대보험 (여러 명·사업주 본인은 상세 계산에서)
-function calculateEmployerResult() {
-    const salaryVal = parseMoney(document.getElementById('employerSalary').value);
-    const errorEl = document.getElementById('employerInputError');
-    const birthErrorEl = document.getElementById('employerBirthError');
-
-    if (!salaryVal || salaryVal <= 0) {
-        errorEl.style.display = 'block';
-        document.getElementById('employerResultSection').style.display = 'none';
-        document.getElementById('employerInputCard').classList.remove('compact');
-        return;
-    }
-    errorEl.style.display = 'none';
-
-    const birth = readOptionalBirth('employerBirth');
-    birthErrorEl.style.display = birth.error ? 'block' : 'none';
-    if (birth.error) return;
-
-    const industryIdx = document.getElementById('employerIndustryType').value;
-    empCalc = {
-        salary: salaryVal,
-        industryIdx,
-        birthDate: birth.bd,
-        share: computeEmployerShare(salaryVal, birth.bd, industryIdx),
-        workerShare: computeWorkerShare(salaryVal, birth.bd),  // 근로자 부담분 — 화면엔 총액 한 줄, 상세는 PDF
-    };
-    empDurunuriApplied = false;
-
-    document.getElementById('employerAgeText').textContent = birth.bd
-        ? `직원 태어난 년월 ${birthLabel(birth.bd)} 기준으로 계산했어요.`
-        : '만 60세 미만 기준이에요. 직원이 만 60세 이상이면 국민연금, 만 65세 이상이면 고용보험이 달라져요.';
-    document.getElementById('employerResultSection').style.display = 'block';
-    document.getElementById('employerInputCard').classList.add('compact');
-    renderEmployerResult();
 }
 
 // 사업주(기본) 결과를 화면에 반영 — 두루누리 적용 여부(empDurunuriApplied)에 따라 국민연금·고용보험·합계가 바뀜
@@ -682,7 +685,7 @@ function renderEmployerResult() {
     set('empHealth', formatNumber(s.healthEmployer) + '원');
     set('empLongterm', formatNumber(s.longtermEmployer) + '원');
     set('empEmployment', formatNumber(employment) + '원');
-    set('empAccident', s.accidentEmployer === null ? '업종 미선택' : formatNumber(s.accidentEmployer) + '원');
+    set('empAccident', s.accidentEmployer === null ? '업종을 골라요' : formatNumber(s.accidentEmployer) + '원');
 
     set('empPensionRate', s.pensionExempt ? '(면제)' : formatRate(RATES.pension / 2 * 100));
     set('empHealthRate', formatRate(RATES.health / 2 * 100));
@@ -701,10 +704,6 @@ function renderEmployerResult() {
 
     // 나이 관련 예외는 실제로 해당될 때만 안내
     const notices = [];
-    if (s.pensionExempt) notices.push('직원이 만 60세가 지나 국민연금은 계산에서 제외했어요.');
-    if (s.employmentExempt) notices.push('직원이 만 65세가 지나 고용보험은 고용안정·직업능력개발분만 계산했어요.');
-    if (s.pensionExemptNextMonth) notices.push('다음 달부터는 만 60세가 되어 국민연금이 제외돼요.');
-    if (s.employmentExemptNextMonth) notices.push('다음 달부터는 만 65세가 되어 고용보험 실업급여분이 제외돼요.');
     notices.push(...premiumLimitNotes(empCalc.salary).filter(t => !(s.pensionExempt && t.startsWith('국민연금'))));
     const ageNotice = document.getElementById('employerAgeNotice');
     ageNotice.textContent = notices.length ? 'ℹ️ ' + notices.join(' ') : '';
@@ -1533,12 +1532,10 @@ function printResult(type) {
         ${prNotesHTML([
             '이 계산 결과는 참고용이며, 실제 공제 금액은 담당 기관 확인에 따라 달라질 수 있습니다.',
             '각 보험료는 10원 미만을 절사했습니다.',
-            calc.birthEntered ? '' : '나이를 넣지 않아 만 60세 미만 기준으로 계산했습니다.',
+            calc.pensionExempt ? '' : '만 60세 미만 기준으로 계산했습니다.',
             ...premiumLimitNotesPdf([salary]).filter(t => !(calc.pensionExempt && t.startsWith('국민연금'))),
-            calc.pensionExempt ? '만 60세가 지나 국민연금은 공제 대상에서 제외했습니다.' : '',
-            calc.employmentExempt ? '만 65세가 지나 고용보험(실업급여)은 공제 대상에서 제외했습니다.' : '',
-            calc.pensionExemptNextMonth ? '다음 달부터 만 60세가 되어 국민연금이 제외됩니다.' : '',
-            calc.employmentExemptNextMonth ? '다음 달부터 만 65세가 되어 고용보험(실업급여)이 제외됩니다.' : '',
+            calc.pensionExempt ? '만 60세 이상으로 보고 국민연금은 공제 대상에서 제외했습니다.' : '',
+            calc.employmentExempt ? '65세 이후 입사로 보고 고용보험(실업급여)은 공제 대상에서 제외했습니다.' : '',
             dd ? '두루누리 적용 시 금액은 월급여 270만원 미만으로 지원 가능 대상일 때의 예상 금액입니다.' : '',
             dd ? '두루누리 지원은 국민연금·고용보험에만 적용되며, 실제 지원 여부는 국민연금공단·근로복지공단 확인이 필요합니다.' : '',
             prDurunuriCapNote(anyCapped),
@@ -1659,13 +1656,11 @@ function printEmployerBasic() {
         ${prNotesHTML([
             '이 계산 결과는 참고용이며, 실제 부과 금액은 담당 기관 확인에 따라 달라질 수 있습니다.',
             '각 보험료는 10원 미만을 절사했습니다.',
-            empCalc.birthDate ? '' : '직원 나이를 넣지 않아 만 60세 미만 기준으로 계산했습니다.',
+            s.pensionExempt ? '' : '직원이 만 60세 미만인 기준으로 계산했습니다.',
             ...premiumLimitNotesPdf([empCalc.salary]).filter(t => !(s.pensionExempt && t.startsWith('국민연금'))),
             `사업주가 내는 고용보험료는 실업급여분(${prPct(RATES.employmentWorker * 100)})과 고용안정·직업능력개발분(${prPct(RATES.employmentStability * 100)}, 근로자수 150인 미만 기업 기준)을 합한 금액입니다.`,
-            s.pensionExempt ? '직원이 만 60세가 지나 국민연금은 제외했습니다.' : '',
-            s.employmentExempt ? '직원이 만 65세가 지나 고용보험은 고용안정·직업능력개발분만 계산했습니다.' : '',
-            s.pensionExemptNextMonth ? '다음 달부터 만 60세가 되어 국민연금이 제외됩니다.' : '',
-            s.employmentExemptNextMonth ? '다음 달부터 만 65세가 되어 고용보험 실업급여분이 제외됩니다.' : '',
+            s.pensionExempt ? '직원이 만 60세 이상으로 보고 국민연금은 제외했습니다.' : '',
+            s.employmentExempt ? '직원이 65세 이후 입사로 보고 고용보험은 고용안정·직업능력개발분만 계산했습니다.' : '',
             industry ? '산재보험료는 선택한 업종 요율로 계산한 참고 금액이며, 실제 업종 분류는 근로복지공단이 정합니다.' : '업종을 선택하지 않아 산재보험료는 계산하지 않았습니다.',
             dd ? '두루누리 적용 시 금액은 월급여 270만원 미만으로 지원 가능 대상일 때의 예상 금액입니다.' : '',
             dd ? '사업주가 내는 고용보험료는 실업급여분과 고용안정·직업능력개발분 모두 두루누리가 적용됩니다.' : '',
@@ -2003,26 +1998,20 @@ function printTotalBill() {
     showPdfPreview(`4대보험_한달보험료예상_${dateSlug(today)}`);
 }
 
-// 처음부터 다시
-function clearWorkerFields() {
-    document.getElementById('workerSalary').value = '';
-    document.getElementById('workerBirth').value = '';
-    document.getElementById('workerInputError').style.display = 'none';
-    document.getElementById('workerBirthError').style.display = 'none';
-    document.getElementById('workerResultSection').style.display = 'none';
-    document.getElementById('workerInputCard').classList.remove('compact');
-}
-
-function clearEmployerFields() {
-    document.getElementById('employerSalary').value = '';
-    document.getElementById('employerBirth').value = '';
+// 처음부터 다시 — 첫 화면 입력·결과·나이 켜기/끄기를 모두 지움 (근로자/사업주 전환 단추는 그대로)
+function clearMainFields() {
+    document.getElementById('mainSalary').value = '';
     document.getElementById('employerIndustryType').value = '';
-    document.getElementById('employerInputError').style.display = 'none';
-    document.getElementById('employerBirthError').style.display = 'none';
-    document.getElementById('employerResultSection').style.display = 'none';
-    document.getElementById('employerInputCard').classList.remove('compact');
+    document.getElementById('mainInputError').style.display = 'none';
+    ageOver60 = false;
+    ageOver65 = false;
+    syncAgeToggles();
+    salary = 0;
+    calc = {};
     empCalc = null;
+    durunuriApplied = false;
     empDurunuriApplied = false;
+    showMainResult();
 }
 
 function clearExpertFields() {
@@ -2058,10 +2047,9 @@ function clearExpertFields() {
     clearInsuranceFields();
 }
 
-// 처음부터 다시 — 사업주/근로자 입력을 전부 지우고 첫 화면(선택 화면)으로 이동
+// 처음부터 다시 — 첫 화면 입력을 지우고 맨 위로
 function restart() {
-    clearWorkerFields();
-    clearEmployerFields();
+    clearMainFields();
     showStep('step2');
 }
 
@@ -2071,17 +2059,14 @@ function headerRefresh() {
     const activeStep = document.querySelector('.step.active');
     if (!activeStep) return;
 
-    if (activeStep.id === 'stepWorker') {
-        clearWorkerFields();
-    } else if (activeStep.id === 'stepEmployer') {
-        clearEmployerFields();
+    if (activeStep.id === 'step2') {
+        clearMainFields();
     } else if (activeStep.id === 'stepExpert') {
         clearExpertFields();
         // 지금 보던 계산 화면은 그대로 두고 빈 입력칸으로 다시 열어 줌 (총 부과는 근로자 입력 줄 2개 다시 생성)
         const view = activeStep.dataset.view;
         if (view && view !== 'list') openExpertItem(view);
     }
-    // step2(선택 화면)는 입력칸이 따로 없어서 지울 게 없음
 }
 
 // 숫자 천 단위 콤마
@@ -3182,6 +3167,8 @@ populateIndustryOptions('totalBillIndustryType');
 populateIndustryOptions('foreignerIndustryType');
 // 외국인 계산의 업종은 선택 사항임을 첫 보기에서 알려 줌
 document.getElementById('foreignerIndustryType').options[0].textContent = '업종 (선택 · 산재보험료 계산용)';
+// 첫 화면 사업주 결과의 산재 줄: 업종을 고르면 산재보험료가 계산됨
+document.getElementById('employerIndustryType').options[0].textContent = '업종을 고르면 산재보험료를 계산해요';
 populateIndustryOptions('insIndustryType');
 
 // 배경 공 — 공마다 화면 안의 무작위 지점을 골라 10~16초에 걸쳐 천천히 옮겨 가고, 도착하면 다음 지점을 고름
@@ -3211,10 +3198,10 @@ window.addEventListener('load', () => {
 });
 
 // ========================================
-// 기준 연도 고르기 — 각 계산의 입력 칸 안 (근로자·사업주·보험별·총 부과·외국인 보험료)
+// 기준 연도 고르기 — 각 계산의 입력 칸 안 (첫 화면·보험별·총 부과·외국인 보험료)
 // 한 곳에서 바꾸면 다른 칸·결과 제목도 모두 같은 연도로 맞춰 움직임
 // ========================================
-const YEAR_SELECT_IDS = ['workerYear', 'employerYear', 'insYear', 'totalBillYear', 'foreignerYear'];
+const YEAR_SELECT_IDS = ['mainYear', 'insYear', 'totalBillYear', 'foreignerYear'];
 
 function syncYearUI() {
     YEAR_SELECT_IDS.forEach(id => {
@@ -3234,8 +3221,7 @@ function changeRateYear(value) {
     setRateYear(parseInt(value, 10));
     syncYearUI();
     const shown = id => { const el = document.getElementById(id); return el && el.style.display !== 'none'; };
-    if (shown('workerResultSection')) calculateWorkerResult();
-    if (shown('employerResultSection')) calculateEmployerResult();
+    if (empCalc) calculateMain();
     if (shown('totalBillResult')) calculateTotalBill();
     if (shown('foreignerCalcResult')) calculateForeignerPremium();
     renderInsurance();

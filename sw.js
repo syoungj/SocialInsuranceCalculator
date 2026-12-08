@@ -1,5 +1,5 @@
 // Service Worker (PWA) — 오프라인에서도 열리게 해주되, 온라인일 땐 항상 최신 내용을 우선 가져옴
-const CACHE_NAME = 'insurance-calc-v3';
+const CACHE_NAME = 'insurance-calc-v4';
 const urlsToCache = [
   './',
   './index.html',
