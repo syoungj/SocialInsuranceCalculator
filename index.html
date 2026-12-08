@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261208f">
+    <link rel="stylesheet" href="styles.css?v=20261208h">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -303,16 +303,16 @@
 
                         <!-- 보수 없음을 고르면 script.js가 display를 none으로 바꿈 -->
                         <div id="totalBillOwnerInputRow" class="tb-owner">
-                            <div class="tb-owner-birth">
-                                <label class="xp-label" for="totalBillOwnerBirth">사업주 생년월</label>
-                                <input type="text" id="totalBillOwnerBirth" class="xp-input" inputmode="numeric" placeholder="예: 197503" maxlength="6" autocomplete="new-password">
+                            <div class="tb-owner-birth" data-age-group>
+                                <span class="xp-label">사업주 나이</span>
+                                <label class="age-toggle"><input type="checkbox" id="totalBillOwnerAge60" data-age="60" onchange="syncAgePair(this)"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span></label>
                             </div>
                             <div class="tb-owner-salary">
                                 <label class="xp-label" for="totalBillOwnerSalary">사업주 기준급여</label>
                                 <input type="text" id="totalBillOwnerSalary" class="xp-input money-input" inputmode="numeric" placeholder="예: 4,000,000" autocomplete="new-password">
                             </div>
                         </div>
-                        <p class="tb-hint">법인 대표(보수 없음)를 고르면 사업주 생년월·기준급여 칸은 숨겨져요.</p>
+                        <p class="tb-hint">법인 대표(보수 없음)를 고르면 사업주 나이·기준급여 칸은 숨겨져요.</p>
 
                         <div class="tb-roster">
                             <div class="tb-roster-head">
@@ -324,7 +324,7 @@
                                 </span>
                             </div>
                             <div class="tb-row tb-cols" aria-hidden="true">
-                                <span class="tb-c-num">#</span><span>생년월</span><span>월급여</span><span class="tb-c-chk">외국인</span>
+                                <span class="tb-c-num">#</span><span>월급여</span><span>60·65세 이상</span><span class="tb-c-chk">외국인</span>
                                 <span class="tb-c-pc">체류자격</span><span class="tb-c-pc">국적</span><span class="tb-c-pc">가입 선택</span>
                             </div>
                             <div id="totalBillWorkerRows" class="tb-rows"></div>
@@ -384,9 +384,10 @@
                                             <label><input type="radio" name="foreignerLtc" value="no" checked>신청 안 함</label>
                                         </div>
                                     </fieldset>
-                                    <div class="fr-pair">
-                                        <input type="text" id="foreignerBirth" class="xp-input" inputmode="numeric" placeholder="생년월 (예:199001)" maxlength="6" autocomplete="new-password" aria-label="생년월">
-                                        <input type="text" id="foreignerSalary" class="xp-input money-input" inputmode="numeric" placeholder="월급여" autocomplete="new-password" aria-label="월급여">
+                                    <input type="text" id="foreignerSalary" class="xp-input money-input" inputmode="numeric" placeholder="월급여" autocomplete="new-password" aria-label="월급여">
+                                    <div class="fr-age" id="foreignerAge" data-age-group>
+                                        <label class="age-toggle"><input type="checkbox" data-age="60" onchange="syncAgePair(this); "><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span></label>
+                                        <label class="age-toggle"><input type="checkbox" data-age="65" onchange="syncAgePair(this); "><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">65세 이상</span><span class="age-toggle-note">65세 이후 입사는 실업급여 제외</span></label>
                                     </div>
                                     <select id="foreignerIndustryType" class="xp-input" aria-label="업종 (산재보험료 계산용, 선택)"></select>
                                     <select id="foreignerCompanySize" class="xp-input" aria-label="근로자수 (고용안정·직업능력개발 요율, 선택)"></select>
@@ -452,13 +453,10 @@
                     <div id="insResultBox" class="xp-result" style="display:none;">
                         <div id="insResult"></div>
 
-                        <div class="age-box" id="insAgeBox">
-                            <p class="age-box-text" id="insAgeText"></p>
-                            <div class="age-box-row">
-                                <input type="text" id="insBirth" inputmode="numeric" placeholder="태어난 년월 (예: 196503)" maxlength="6" autocomplete="new-password" aria-label="태어난 년월 6자리">
-                                <button type="button" class="age-box-btn" onclick="applyInsuranceAge()">나이 반영</button>
-                            </div>
-                            <p id="insBirthError" class="age-box-error" style="display:none;">⚠️ 태어난 년월을 6자리로 입력해주세요. (예: 196503)</p>
+                        <!-- 나이: 국민연금을 고르면 60세, 고용보험을 고르면 65세 켜기/끄기가 보임 -->
+                        <div class="ins-age" id="insAgeBox" data-age-group>
+                            <span id="insAge60"><label class="age-toggle"><input type="checkbox" data-age="60" onchange="syncAgePair(this); renderInsurance()"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span></label></span>
+                            <span id="insAge65"><label class="age-toggle"><input type="checkbox" data-age="65" onchange="syncAgePair(this); renderInsurance()"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">65세 이상</span><span class="age-toggle-note">65세 이후 입사는 실업급여 제외</span></label></span>
                         </div>
 
                         <div class="fr-actions"><button class="btn-primary xp-pdf-btn" onclick="printInsurance()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>PDF로 저장</button></div>
@@ -496,6 +494,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261208g"></script>
+    <script src="script.js?v=20261208h"></script>
 </body>
 </html>

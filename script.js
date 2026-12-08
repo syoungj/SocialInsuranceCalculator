@@ -508,6 +508,33 @@ function setAgeToggle(age, on) {
     calculateMain();
 }
 
+// 상세 계산·외국인·보험별의 나이 켜기/끄기 — data-age-group 안의 60·65 한 쌍을 서로 맞춤 (첫 화면 setAgeToggle과 같은 규칙)
+function syncAgePair(input) {
+    const group = input.closest('[data-age-group]');
+    const c60 = group.querySelector('input[data-age="60"]');
+    const c65 = group.querySelector('input[data-age="65"]');
+    if (input === c65 && c65.checked && c60) c60.checked = true;
+    if (input === c60 && !c60.checked && c65) c65.checked = false;
+}
+
+function readAgeGroup(group) {
+    const c60 = group.querySelector('input[data-age="60"]');
+    const c65 = group.querySelector('input[data-age="65"]');
+    return { manual: true, pension: !!(c60 && c60.checked), employment: !!(c65 && c65.checked) };
+}
+
+function clearAgeGroup(group) {
+    group.querySelectorAll('input[data-age]').forEach(c => { c.checked = false; });
+}
+
+// 결과·자세히에 보일 나이 표시 (해당 없으면 빈 글자)
+function ageLabel(a) {
+    if (!a) return '';
+    if (a.employment) return '65세 이후 입사';
+    if (a.pension) return '60세 이상';
+    return '';
+}
+
 function syncAgeToggles() {
     document.querySelectorAll('#step2 .age-toggle input').forEach(el => {
         el.checked = el.dataset.age === '60' ? ageOver60 : ageOver65;
@@ -880,8 +907,11 @@ function addTotalBillWorkerRow() {
     row.className = 'multi-worker-row tb-row';
     row.innerHTML = `
         <span class="mw-row-num">${n}</span>
-        <input type="text" class="mw-birth xp-input" inputmode="numeric" placeholder="예: 199001" maxlength="6" autocomplete="new-password" aria-label="${n}번 생년월">
         <input type="text" class="mw-salary money-input xp-input" inputmode="numeric" placeholder="월급여" autocomplete="new-password" aria-label="${n}번 월급여">
+        <span class="tb-age" data-age-group>
+            <label class="age-toggle age-mini"><input type="checkbox" data-age="60" onchange="syncAgePair(this)" aria-label="${n}번 60세 이상"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60</span></label>
+            <label class="age-toggle age-mini"><input type="checkbox" data-age="65" onchange="syncAgePair(this)" aria-label="${n}번 65세 이후 입사"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">65</span></label>
+        </span>
         <label class="tb-foreign-toggle"><input type="checkbox" class="tb-foreign-check" onchange="toggleTotalBillForeign(this)" aria-label="${n}번 외국인"></label>
         <span class="tb-foreign-off" aria-hidden="true"><span>—</span><span>—</span><span>—</span></span>
         <div class="tb-foreign-panel" style="display:none;">
@@ -971,7 +1001,7 @@ function toggleTotalBillOwnerInputs() {
     const isUnpaid = ownerType === 'unpaidCorp';
     row.style.display = isUnpaid ? 'none' : 'flex';
     if (isUnpaid) {
-        document.getElementById('totalBillOwnerBirth').value = '';
+        document.getElementById('totalBillOwnerAge60').checked = false;
         document.getElementById('totalBillOwnerSalary').value = '';
     }
 }
@@ -1033,16 +1063,15 @@ function calculateTotalBill() {
     let hasError = false;
 
     rows.forEach(row => {
-        const birthRaw = row.querySelector('.mw-birth').value.trim();
         const salaryRaw = row.querySelector('.mw-salary').value.trim();
 
-        if (!birthRaw && !salaryRaw) {
+        if (!salaryRaw) {
             row.classList.remove('mw-row-error');
             return; // 완전히 빈 줄은 건너뜀
         }
 
         const workerSalary = parseMoney(salaryRaw);
-        const bd = parseBirthdate(birthRaw);
+        const bd = readAgeGroup(row.querySelector('.tb-age'));  // 나이 켜기/끄기 (생년월 대신)
 
         // 외국인으로 표시한 줄은 체류자격·국적까지 골라야 계산할 수 있음
         let foreign = null;
@@ -1063,7 +1092,7 @@ function calculateTotalBill() {
             }
         }
 
-        if (!bd || !workerSalary || workerSalary <= 0 || foreign === 'incomplete') {
+        if (!workerSalary || workerSalary <= 0 || foreign === 'incomplete') {
             row.classList.add('mw-row-error');
             hasError = true;
             return;
@@ -1074,7 +1103,7 @@ function calculateTotalBill() {
     });
 
     if (hasError) {
-        errorEl.textContent = '⚠️ 빨간색으로 표시된 줄의 생년월(6자리)과 급여를 확인해주세요. 외국인으로 표시한 줄은 체류자격과 국적도 골라야 해요.';
+        errorEl.textContent = '⚠️ 빨간색으로 표시된 줄의 급여를 확인해주세요. 외국인으로 표시한 줄은 체류자격과 국적도 골라야 해요.';
         errorEl.style.display = 'block';
         resultBox.style.display = 'none';
         return;
@@ -1085,18 +1114,17 @@ function calculateTotalBill() {
         ? 'none'
         : document.querySelector('input[name="totalBillOwnerType"]:checked').value;
     let ownerShare;
-    let ownerBd = null;  // 화면 결과의 "사업주 본인" 줄에 생년월 표시용
+    let ownerBd = null;  // 사업주 본인 나이 켜기/끄기 — 화면 결과의 "사업주 본인" 줄에 표시
 
     if (ownerType === 'unpaidCorp' || ownerType === 'none') {
         ownerShare = computeOwnerShareByType(ownerType, 0, '');
     } else {
-        const ownerBirthRaw = document.getElementById('totalBillOwnerBirth').value.trim();
         const ownerSalaryRaw = document.getElementById('totalBillOwnerSalary').value.trim();
-        ownerBd = parseBirthdate(ownerBirthRaw);
+        ownerBd = { manual: true, pension: document.getElementById('totalBillOwnerAge60').checked, employment: false };
         const ownerSalaryVal = parseMoney(ownerSalaryRaw);
 
-        if (!ownerBd || !ownerSalaryVal || ownerSalaryVal <= 0) {
-            errorEl.textContent = '⚠️ 사업주 본인의 생년월(6자리)과 기준급여를 올바르게 입력해주세요. 사업주 본인을 빼려면 "사업주 본인 빼기"를 누르세요.';
+        if (!ownerSalaryVal || ownerSalaryVal <= 0) {
+            errorEl.textContent = '⚠️ 사업주 본인의 기준급여를 올바르게 입력해주세요. 사업주 본인을 빼려면 "사업주 본인 빼기"를 누르세요.';
             errorEl.style.display = 'block';
             resultBox.style.display = 'none';
             return;
@@ -1206,7 +1234,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
         if (d.pensionExempt) reasons.push('만 60세 이상이라 국민연금 제외');
         else if (pensionForeignOff) reasons.push(`국민연금 제외(${w.foreign.visa.code} · ${w.foreign.country.name} 기준)`);
         if (employmentForeignOff) reasons.push(`고용보험 제외(${w.foreign.visa.code} 체류자격 기준)`);
-        if (d.employmentExempt) reasons.push('만 65세 이상이라 실업급여 제외(사업주 고용안정·직업능력개발분만 부과)');
+        if (d.employmentExempt) reasons.push('65세 이후 입사라 실업급여 제외(사업주 고용안정·직업능력개발분만 부과)');
         if (w.foreign && w.foreign.employmentMode !== 'all' && !employmentForeignOff) {
             const kind = w.foreign.visa.employment;
             reasons.push(w.foreign.employmentMode === 'stabilityOnly' ? '실업급여 가입 신청 안 함(사업주 고용안정·직업능력개발분만 부과)'
@@ -1218,13 +1246,13 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
         // 허가를 받아야 일할 수 있는 체류자격(D-2·D-4·D-10·G-1 등) — 외국인 판정 화면의 노란 안내와 같은 전제
         const permitCase = w.foreign ? workPermitCase(w.foreign.visa) : '';
         if (permitCase) { reasons.unshift(`${permitCase}로 계산(${w.foreign.visa.code})`); permitCount++; }
-        if (reasons.length) offDetails.push(`<li><b>${idx + 1}번</b> · ${birthLabel(w.birthDate)} — ${reasons.join(', ')}</li>`);
+        if (reasons.length) offDetails.push(`<li><b>${idx + 1}번</b> — ${reasons.join(', ')}</li>`);
 
         const offCell = '<td class="xp-off">제외</td>';
         tableRows += `
             <tr${w.foreign ? ' class="is-foreign"' : ''}>
                 <td class="xp-num-col">${idx + 1}</td>
-                <td class="xp-left">${birthLabel(w.birthDate)}</td>
+                <td class="xp-left">${ageLabel(w.birthDate)}</td>
                 <td>${n(w.salary)}</td>
                 ${pensionOff ? offCell : `<td>${n(d.pension)}</td>`}
                 <td>${n(d.health)}</td>
@@ -1236,7 +1264,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
             </tr>`;
         cards += `
             <li class="xp-card">
-                <div class="xp-card-top"><span><b>${idx + 1}</b> · ${birthLabel(w.birthDate)} ${tags.filter(t => !t.includes('xp-note')).join(' ')}</span><span>월 ${n(w.salary)}</span></div>
+                <div class="xp-card-top"><span><b>${idx + 1}</b>${ageLabel(w.birthDate) ? ` · ${ageLabel(w.birthDate)}` : ''} ${tags.filter(t => !t.includes('xp-note')).join(' ')}</span><span>월 ${n(w.salary)}</span></div>
                 <div class="xp-card-bottom"><span>근로자 <b>${n(d.total)}</b></span><span>사업주 <b>${n(b.total)}</b></span></div>
             </li>`;
     });
@@ -1249,7 +1277,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
     const hasOwner = ownerType !== 'none';
     if (hasOwner) tableRows += `
         <tr class="xp-owner-row">
-            <td colspan="2" class="xp-left"><b>사업주 본인</b> <span class="xp-sub-inline">${birthLabel(ownerBd)}</span></td>
+            <td colspan="2" class="xp-left"><b>사업주 본인</b> <span class="xp-sub-inline">${ageLabel(ownerBd)}</span></td>
             <td>${ownerSalaryText}</td>
             ${ownerWCells}
             <td class="xp-strong">${n(ownerETotal)}</td>
@@ -1263,7 +1291,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
         </tr>`;
     if (hasOwner) cards += `
         <li class="xp-card xp-owner-row">
-            <div class="xp-card-top"><span><b>사업주 본인</b>${ownerBd ? ` · ${birthLabel(ownerBd)}` : ''} · ${ownerTypeLabel.split(' · ')[0]}</span><span>${ownerType === 'unpaidCorp' ? '' : `월 ${n(ownerSalary)}`}</span></div>
+            <div class="xp-card-top"><span><b>사업주 본인</b>${ageLabel(ownerBd) ? ` · ${ageLabel(ownerBd)}` : ''} · ${ownerTypeLabel.split(' · ')[0]}</span><span>${ownerType === 'unpaidCorp' ? '' : `월 ${n(ownerSalary)}`}</span></div>
             <div class="xp-card-bottom">${ownerType === 'paidCorp'
                 ? `<span>본인 <b>${n(ownerWTotal)}</b></span><span>법인 <b>${n(ownerETotal)}</b></span>`
                 : ownerType === 'unpaidCorp'
@@ -1986,8 +2014,8 @@ function printTotalBill() {
             prEmploymentRateNote(totalBillStabilityRate),
             ...premiumLimitNotesPdf([...totalBillWorkersCalc.map(w => w.salary), totalBillOwnerCalc.salary].filter(v => v > 0))
                 .map(t => t.includes('계산했습니다.') ? '급여가 상·하한을 벗어난 사람은 ' + t.replace('계산했습니다.', '계산했습니다(해당자만).') : t),
-            `고용보험은 만 65세 이상이면 사업주 고용안정·직업능력개발분(${prPct(totalBillStabilityRate * 100)})만 부과됩니다.`,
-            anyExempt ? '나이(만 60세·65세) 조건으로 제외된 항목이 있는 경우, 금액에는 이미 반영되어 있어 표의 기본 요율과 다를 수 있습니다.' : '',
+            anyExempt ? `65세 이후 입사자는 고용보험 중 사업주 고용안정·직업능력개발분(${prPct(totalBillStabilityRate * 100)})만 부과됩니다.` : '',
+            anyExempt ? '나이(60세 이상·65세 이후 입사)로 제외된 항목이 있는 경우, 금액에는 이미 반영되어 있어 표의 기본 요율과 다를 수 있습니다.' : '',
             industry ? '산재보험료는 선택한 업종 요율로 계산한 참고 금액이며, 실제 업종 분류는 근로복지공단이 정합니다.' : '업종을 선택하지 않아 산재보험료는 계산하지 않았습니다.',
             anyForeign ? '외국인 근로자는 체류자격·국적 판정에 따라 국민연금·고용보험을 계산했습니다(적용 제외·미가입이면 0원).' : '',
             anyForeign && pdfShowDurunuri ? '외국인은 국민연금 두루누리 지원 대상이 아니며, 고용보험 두루누리는 내국인과 같이 적용됩니다.' : '',
@@ -2023,7 +2051,7 @@ function clearMainFields() {
 function clearExpertFields() {
     document.getElementById('foreignerVisa').value = '';
     document.getElementById('foreignerCountry').value = '';
-    document.getElementById('foreignerBirth').value = '';
+    clearAgeGroup(document.getElementById('foreignerAge'));
     document.getElementById('foreignerSalary').value = '';
     document.getElementById('foreignerIndustryType').value = '';
     document.getElementById('foreignerCompanySize').value = '0';
@@ -2038,7 +2066,7 @@ function clearExpertFields() {
     document.querySelector('input[name="totalBillOwnerType"][value="individual"]').checked = true;
     document.getElementById('totalBillOwnerInputRow').style.display = 'flex';
     toggleTotalBillOwner(false);
-    document.getElementById('totalBillOwnerBirth').value = '';
+    document.getElementById('totalBillOwnerAge60').checked = false;
     document.getElementById('totalBillOwnerSalary').value = '';
     document.getElementById('totalBillWorkerRows').innerHTML = '';
     updateTotalBillCount();
@@ -2608,7 +2636,7 @@ function buildForeignerCalcHTML(salary, visa, pensionApplies, employmentMode, w,
     const pensionCell = (amount, exempt) => !pensionApplies ? `0${sub('적용 제외')}`
         : exempt ? `0${sub('60세 이상 면제')}` : n(amount);
     const workerEmploymentCell = employmentMode !== 'all' ? `0${sub(employmentZeroReason)}`
-        : w.employmentExempt ? `0${sub('65세 이상 면제')}` : n(w.employment);
+        : w.employmentExempt ? `0${sub('65세 이후 입사')}` : n(w.employment);
     const employerEmploymentCell = employmentMode === 'stabilityOnly' || (employmentMode === 'all' && e.employmentExempt)
         ? `${n(e.employmentEmployer)}${sub(withJikneungTip('고용안정·직능분만'))}`
         : employmentMode === 'none' ? `0${sub(employmentZeroReason)}` : n(e.employmentEmployer);
@@ -2926,17 +2954,17 @@ function showForeignerCalcForm() {
     document.getElementById('foreignerCalcBox').style.display = 'block';
 }
 
-// 2단계: 원할 때만 생년월·월급여를 넣어 위 판정대로 보험료 계산
+// 2단계: 원할 때만 월급여(+나이 켜기/끄기)를 넣어 위 판정대로 보험료 계산
 function calculateForeignerPremium() {
     if (!foreignerVerdict) return;
     const { visa, country, excluded } = foreignerVerdict;
     const errorEl = document.getElementById('foreignerCalcError');
     const resultEl = document.getElementById('foreignerCalcResult');
-    const birthDate = parseBirthdate(document.getElementById('foreignerBirth').value.trim());
+    const birthDate = readAgeGroup(document.getElementById('foreignerAge'));  // 나이 켜기/끄기
     const salaryVal = parseMoney(document.getElementById('foreignerSalary').value.trim());
 
-    if (!birthDate || !salaryVal || salaryVal <= 0) {
-        errorEl.textContent = '⚠️ 생년월(6자리)과 월급여를 모두 올바르게 입력해주세요.';
+    if (!salaryVal || salaryVal <= 0) {
+        errorEl.textContent = '⚠️ 월급여를 올바르게 입력해주세요.';
         errorEl.style.display = 'block';
         foreignerCalc = null;
         resultEl.style.display = 'none';
@@ -2973,7 +3001,6 @@ function calculateForeignerPremium() {
 // ---- 보험별 계산 ----
 // 급여 + 체크한 보험만 바로 계산 (체크·급여를 바꾸면 즉시 다시 계산). 나이는 결과 아래 "나이 반영"으로만 넣음
 let insCalc = null;        // 마지막 계산 결과 (PDF 저장 시 재사용)
-let insBirthDate = null;   // 나이 반영으로 넣은 생년월 — 없으면 만 60세 미만 기준
 
 function insPicked() {
     return [...document.querySelectorAll('input[name="insPick"]:checked')].map(c => c.value);
@@ -3008,12 +3035,10 @@ function insuranceAgeNotes(picks, w, pdf) {
     const end = pdf ? '습니다.' : '어요.';
     const notes = [];
     if (picks.includes('pension')) {
-        if (w.pensionExempt) notes.push(`만 60세가 지나 국민연금은 0원으로 계산했${end}`);
-        else if (w.pensionExemptNextMonth) notes.push(`다음 달부터 만 60세가 지나 국민연금이 제외${pdf ? '됩니다.' : '돼요.'}`);
+        if (w.pensionExempt) notes.push(`만 60세 이상으로 보고 국민연금은 0원으로 계산했${end}`);
     }
     if (picks.includes('employment')) {
-        if (w.employmentExempt) notes.push(`만 65세가 지나 고용보험은 사업주 고용안정·직업능력개발분만 계산했${end}`);
-        else if (w.employmentExemptNextMonth) notes.push(`다음 달부터 만 65세가 지나 고용보험 실업급여분이 제외${pdf ? '됩니다.' : '돼요.'}`);
+        if (w.employmentExempt) notes.push(`65세 이후 입사로 보고 고용보험은 사업주 고용안정·직업능력개발분만 계산했${end}`);
     }
     return notes;
 }
@@ -3035,12 +3060,13 @@ function renderInsurance() {
     const sizeIdx = parseInt(document.getElementById('insCompanySize').value || '0', 10);
     const stabilityRate = EMPLOYMENT_STABILITY_RATES[sizeIdx].rate;
     const industry = industryIdx === '' ? null : INDUSTRY_RATES[parseInt(industryIdx, 10)];
-    const w = computeWorkerShare(salary, insBirthDate);
-    const e = computeEmployerShare(salary, insBirthDate, industryIdx, stabilityRate);
+    const insAge = readAgeGroup(document.getElementById('insAgeBox'));  // 나이 켜기/끄기
+    const w = computeWorkerShare(salary, insAge);
+    const e = computeEmployerShare(salary, insAge, industryIdx, stabilityRate);
     const rows = buildInsuranceRows(picks, w, e, industry, stabilityRate);
     const workerSum = rows.reduce((s, r) => s + (r.worker || 0), 0);
     const employerSum = rows.reduce((s, r) => s + (r.employer || 0), 0);
-    insCalc = { salary, picks, rows, workerSum, employerSum, w, industry, sizeIdx, stabilityRate, bd: insBirthDate };
+    insCalc = { salary, picks, rows, workerSum, employerSum, w, industry, sizeIdx, stabilityRate, bd: insAge };
 
     const n = v => formatNumber(v);
     const sub = text => text ? `<span class="fr-cell-sub">${text}</span>` : '';
@@ -3067,16 +3093,11 @@ function renderInsurance() {
         </table>
         ${notes.length ? `<ul class="fr-notes">${notes.map(t => `<li><span class="fr-mark" aria-hidden="true">※</span><span>${t}</span></li>`).join('')}</ul>` : ''}`;
 
-    // 나이 상자: 나이에 따라 달라지는 국민연금·고용보험을 골랐을 때만
+    // 나이 켜기/끄기: 국민연금을 골랐으면 60세, 고용보험을 골랐으면 65세만 보임
     const ageMatters = picks.includes('pension') || picks.includes('employment');
     document.getElementById('insAgeBox').style.display = ageMatters ? '' : 'none';
-    if (ageMatters) {
-        const what = [picks.includes('pension') ? '만 60세 이상이면 국민연금' : '', picks.includes('employment') ? '만 65세 이상이면 고용보험' : ''].filter(Boolean).join(', ');
-        const baseAge = insuranceBaseAgeText(picks);
-        document.getElementById('insAgeText').textContent = insBirthDate
-            ? `${insBirthDate.year}년 ${insBirthDate.month}월생 기준으로 계산했어요. 칸을 비우고 나이 반영을 누르면 ${baseAge}으로 돌아가요.`
-            : `${baseAge}이에요. ${what}이 달라져요.`;
-    }
+    document.getElementById('insAge60').style.display = picks.includes('pension') ? '' : 'none';
+    document.getElementById('insAge65').style.display = picks.includes('employment') ? '' : 'none';
     box.style.display = 'block';
 }
 
@@ -3085,22 +3106,12 @@ function insuranceBaseAgeText(picks) {
     return picks.includes('pension') ? '만 60세 미만 기준' : '만 65세 미만 기준';
 }
 
-function applyInsuranceAge() {
-    const r = readOptionalBirth('insBirth');
-    document.getElementById('insBirthError').style.display = r.error ? 'block' : 'none';
-    if (r.error) return;
-    insBirthDate = r.bd;
-    renderInsurance();
-}
-
 function clearInsuranceFields() {
     document.getElementById('insSalary').value = '';
     document.querySelectorAll('input[name="insPick"]').forEach(c => { c.checked = false; });
     document.getElementById('insCompanySize').value = '0';
     document.getElementById('insIndustryType').value = '';
-    document.getElementById('insBirth').value = '';
-    document.getElementById('insBirthError').style.display = 'none';
-    insBirthDate = null;
+    clearAgeGroup(document.getElementById('insAgeBox'));
     renderInsurance();
 }
 
@@ -3116,7 +3127,7 @@ function printInsurance() {
     document.getElementById('printArea').innerHTML = `
         ${prHeadHTML('보험별 보험료 내역', [
             `${prDateStr(today)} 기준`,
-            ageMatters ? (bd ? `${bd.year}년 ${bd.month}월생 기준` : insuranceBaseAgeText(picks)) : '',
+            ageMatters ? (ageLabel(bd) ? `${ageLabel(bd)} 기준` : insuranceBaseAgeText(picks)) : '',
             picks.includes('employment') ? `근로자수: ${EMPLOYMENT_STABILITY_RATES[sizeIdx].label}` : '',
             picks.includes('accident') ? `업종: ${industry ? `${industry.name} · 산재 ${accidentRateText(industry)}` : '선택 안 함'}` : '',
             '금액 단위: 원',

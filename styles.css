@@ -5181,3 +5181,74 @@ body[data-step="step2"] .bar-call {
         color: var(--accent);
     }
 }
+
+/* ========================================
+   나이 켜기/끄기 — 상세 계산·외국인·보험별 (생년월 입력 대신, 2026-12-08)
+   ======================================== */
+/* 명단 한 줄: # / 월급여 / 60·65 / 외국인 */
+.tb-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto 40px;
+}
+
+.tb-age {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.age-toggle.age-mini {
+    margin-top: 0;
+    column-gap: 4px;
+    font-size: 12px;
+}
+
+.age-mini .age-sw {
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+}
+
+.age-mini .age-sw::after {
+    width: 12px;
+    height: 12px;
+}
+
+.age-mini input:checked + .age-sw::after {
+    transform: translateX(12px);
+}
+
+/* 사업주 본인 나이: 이름표 아래 켜기/끄기, 높이는 옆 기준급여 칸에 맞춤 */
+.tb-owner-birth {
+    display: flex;
+    flex-direction: column;
+}
+
+.tb-owner-birth .age-toggle {
+    flex: 1;
+    min-height: 42px;
+    margin-top: 0;
+}
+
+/* 외국인 보험료 계산: 월급여 아래 켜기/끄기 */
+.fr-age,
+.ins-age {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fr-age .age-toggle,
+.ins-age .age-toggle {
+    margin-top: 0;
+}
+
+/* 보험별: 결과 표 아래 */
+.ins-age {
+    margin-top: 14px;
+}
+
+@media (min-width: 900px) {
+    .tb-row {
+        grid-template-columns: 44px 160px 150px 60px minmax(0, 1fr) 160px 210px;
+    }
+}
