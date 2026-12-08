@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261208e">
+    <link rel="stylesheet" href="styles.css?v=20261208f">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -232,10 +232,9 @@
         </div>
 
         <!-- 화면 맨 아래: 조건을 더 넣는 계산 (상세 계산 화면의 각 계산으로 바로) -->
-        <nav class="main-more" aria-label="상세 계산">
-            <span class="main-more-label">상세 계산</span>
+        <nav class="main-more" aria-label="다른 계산">
             <div class="main-more-btns">
-                <button type="button" onclick="goToExpert('totalBill')"><span>여러 명</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+                <button type="button" onclick="goToExpert('totalBill')"><span>상세 계산</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('foreigner')"><span>외국인</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('insurance')"><span>보험별</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
