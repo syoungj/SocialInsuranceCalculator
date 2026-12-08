@@ -595,7 +595,7 @@ function readOptionalBirth(inputId) {
 
 // 첫 화면 계산 — 급여 하나로 근로자 몫·사업주 몫을 함께 계산해 두고, 전환 단추로 골라 봄
 // (나이는 결과 안 켜기/끄기, 산재는 결과 안 업종 고르기)
-function calculateMain() {
+function calculateMain(fromButton) {
     const salaryVal = parseMoney(document.getElementById('mainSalary').value);
     const errorEl = document.getElementById('mainInputError');
 
@@ -624,6 +624,12 @@ function calculateMain() {
     renderResult();
     renderEmployerResult();
     showMainResult();
+
+    // 폰: 계산하기를 누르면 전환 단추가 맨 위에 오게 내려 줌 (결과가 바로 보이게)
+    if (fromButton && window.innerWidth < 900) {
+        const top = document.getElementById('mainSwitch').getBoundingClientRect().top + window.scrollY - 84;
+        window.scrollTo({ top, behavior: 'smooth' });
+    }
 }
 
 // 계산 결과를 화면에 반영
@@ -679,7 +685,7 @@ function renderEmployerResult() {
     set('empResultTotal', formatNumber(total) + '원');
     // 근로자 부담분까지 합친 총액 (두루누리를 적용해 보는 중이면 근로자 몫에도 같이 반영)
     const workerTotal = dn ? computeDurunuriDeduction(empCalc.workerShare, empCalc.salary).total : empCalc.workerShare.total;
-    set('empGrandTotal', `(근로자 부담분 포함 총 ${formatNumber(total + workerTotal)}원)`);
+    set('empGrandTotal', `· 근로자 몫까지 총 ${formatNumber(total + workerTotal)}원`);
     document.getElementById('empGrandTotal').classList.toggle('value-changed', !!dn);
     set('empPension', formatNumber(pension) + '원');
     set('empHealth', formatNumber(s.healthEmployer) + '원');
@@ -3213,6 +3219,10 @@ function syncYearUI() {
     // 결과 제목 앞 "2026년 기준 · " — 결과만 캡처하거나 PDF로 저장해도 어느 연도인지 보이게
     document.querySelectorAll('.year-tag').forEach(el => {
         el.textContent = `${rateYear}년 기준 · `;
+    });
+    // 첫 화면 결과 오른쪽 위 배지 "2026년 기준"
+    document.querySelectorAll('.year-badge').forEach(el => {
+        el.textContent = `${rateYear}년 기준`;
     });
 }
 

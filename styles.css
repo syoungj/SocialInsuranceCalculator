@@ -4969,3 +4969,216 @@ body:not([data-step="step2"]) .bar-back {
         color: var(--text);
     }
 }
+
+/* ========================================
+   첫 화면 Figma 시안 (2026-12-08)
+   ======================================== */
+/* 머리줄: 첫 화면은 "국민노무법인"만 (앱 이름은 아래 큰 제목), 상담은 옅은 파랑 채움 */
+body[data-step="step2"] .app-brand img,
+body[data-step="step2"] .app-name {
+    display: none;
+}
+
+body[data-step="step2"] .app-org {
+    display: inline;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+body[data-step="step2"] .bar-call {
+    border-color: transparent;
+    background: rgba(58, 91, 214, 0.08);
+}
+
+/* 큰 제목 */
+.main-hero {
+    padding: 22px 2px 18px;
+}
+
+.main-title {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    color: var(--text);
+}
+
+.main-sub {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+    word-break: keep-all;
+}
+
+#step2 .calc-layout {
+    padding-top: 0;
+}
+
+/* 입력 카드 안 전환 단추: 옅은 파랑 바탕, 고른 쪽은 조금 진한 파랑 + 파란 글씨 */
+#step2 .calc-switch {
+    background: rgba(58, 91, 214, 0.06);
+    border: 1px solid rgba(58, 91, 214, 0.08);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+#step2 .calc-switch-btn.current {
+    background: rgba(58, 91, 214, 0.14);
+    color: var(--accent);
+}
+
+/* 결과 머리: 제목 + 오른쪽 연도 배지, 큰 금액, 아래 작은 글씨 */
+.band-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.year-badge {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(58, 91, 214, 0.15);
+    background: rgba(255, 255, 255, 0.7);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+#step2 .net-caption {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+#step2 .result-card .result-row.subtotal {
+    background: rgba(58, 91, 214, 0.07);
+}
+
+/* PDF로 저장 / 처음부터 다시: 같은 너비의 흰 유리 단추 */
+#step2 .button-row .btn-primary,
+#step2 .button-row .btn-secondary {
+    flex: 1;
+}
+
+#step2 .button-row .btn-pdf {
+    border: 1px solid var(--field-line);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--accent);
+}
+
+#step2 .button-row .btn-pdf svg {
+    display: none;
+}
+
+/* 상세 계산: 가는 선 아래 왼쪽 제목 + 단추 세 개 (폰은 가운데 글자, PC는 왼쪽 글자 + ↗) */
+#step2 > .main-more {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(19, 32, 58, 0.1);
+    align-items: stretch;
+}
+
+#step2 .main-more-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-2);
+}
+
+#step2 .main-more-label::before,
+#step2 .main-more-label::after {
+    display: none;
+}
+
+#step2 .main-more-btns {
+    max-width: none;
+}
+
+.main-more-btns button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.main-more-btns button svg {
+    display: none;
+}
+
+@media (hover: hover) {
+    #step2 .button-row .btn-pdf:hover {
+        background: rgba(255, 255, 255, 0.8);
+    }
+}
+
+@media (min-width: 900px) {
+    body[data-step="step2"] .app-org {
+        font-size: 16px;
+    }
+
+    .main-hero {
+        padding: 52px 0 28px;
+    }
+
+    .main-title {
+        font-size: 48px;
+    }
+
+    .main-sub {
+        margin-top: 12px;
+        font-size: 16px;
+    }
+
+    /* 왼쪽 입력, 오른쪽 결과 — 계산 전 오른쪽 "계산 결과" 카드는 입력 카드와 같은 높이 */
+    #step2 .calc-layout {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        gap: 20px;
+        align-items: stretch;
+    }
+
+    #step2 .calc-output {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #step2 .result-empty {
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 8px;
+        padding: 28px 30px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        background: rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        text-align: left;
+    }
+
+    #step2 .result-empty b {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--text);
+    }
+
+    #step2 .main-more-btns {
+        gap: 12px;
+    }
+
+    .main-more-btns button {
+        justify-content: space-between;
+        min-height: 52px;
+        padding: 0 18px;
+        text-align: left;
+    }
+
+    .main-more-btns button svg {
+        display: block;
+        color: var(--accent);
+    }
+}

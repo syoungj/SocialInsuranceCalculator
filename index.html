@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261208b">
+    <link rel="stylesheet" href="styles.css?v=20261208c">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -42,6 +42,11 @@
          사업주 몫(직원 채용?)을 같은 급여로 바로 오가며 봄. 나이·산재·두루누리는 결과 안에서 고름.
          PC에서는 왼쪽 입력, 오른쪽 결과로 나란히 보임 -->
     <div id="step2" class="step active" data-mode="worker">
+        <div class="main-hero">
+            <h1 class="main-title">4대보험 계산기</h1>
+            <p class="main-sub">월급을 넣으면 얼마를 내는지 바로 볼 수 있어요.</p>
+        </div>
+
         <div class="calc-layout">
             <div class="calc-left">
                 <div class="card calc-input" id="mainInputCard">
@@ -54,21 +59,21 @@
                             </div>
                             <div class="input-group">
                                 <label for="mainSalary">월급여</label>
-                                <input type="text" id="mainSalary" class="money-input" inputmode="numeric" placeholder="예: 3,000,000" autocomplete="new-password" onkeydown="if (event.key === 'Enter') calculateMain()">
+                                <input type="text" id="mainSalary" class="money-input" inputmode="numeric" placeholder="예: 3,000,000" autocomplete="new-password" onkeydown="if (event.key === 'Enter') calculateMain(true)">
                                 <span class="unit">원</span>
                             </div>
                         </div>
-                        <button class="btn-primary" onclick="calculateMain()">계산하기</button>
+                        <button class="btn-primary" onclick="calculateMain(true)">계산하기</button>
                     </div>
 
                     <p id="mainInputError" class="privacy-note input-error-note" style="display:none;">⚠️ 월급여를 입력해주세요.</p>
-                </div>
 
-                <!-- 같은 급여로 근로자 몫 / 사업주 몫 전환 -->
-                <nav class="calc-switch" aria-label="누구 몫을 볼지">
-                    <button class="calc-switch-btn current" id="modeWorkerBtn" aria-pressed="true" onclick="setMainMode('worker')">내 월급에서?</button>
-                    <button class="calc-switch-btn" id="modeEmployerBtn" aria-pressed="false" onclick="setMainMode('employer')">직원 채용?</button>
-                </nav>
+                    <!-- 같은 급여로 근로자 몫 / 사업주 몫 전환 -->
+                    <nav class="calc-switch" id="mainSwitch" aria-label="누구 몫을 볼지">
+                        <button class="calc-switch-btn current" id="modeWorkerBtn" aria-pressed="true" onclick="setMainMode('worker')">내 월급에서?</button>
+                        <button class="calc-switch-btn" id="modeEmployerBtn" aria-pressed="false" onclick="setMainMode('employer')">직원 채용?</button>
+                    </nav>
+                </div>
             </div>
 
             <div class="calc-output">
@@ -76,15 +81,16 @@
                 <div id="workerResultSection" style="display:none;">
                     <section class="result-card" aria-labelledby="netPayLabel">
                         <div class="net-band">
-                            <h3 id="netPayLabel"><span class="year-tag"></span>4대보험 제외</h3>
-                            <p class="net-amount with-sub"><span id="resultNetPay">0원</span><span class="net-sub">(월급여액 <b id="displaySalary">0원</b>)</span></p>
+                            <div class="band-head"><h3 id="netPayLabel">4대보험을 빼면</h3><span class="year-badge"></span></div>
+                            <p class="net-amount"><span id="resultNetPay">0원</span></p>
+                            <p class="net-caption">입력한 월급 <span id="displaySalary">0원</span></p>
                         </div>
 
                         <div class="result-table worker-table">
                             <div class="result-row">
                                 <span class="r-label"><span class="r-name">국민연금</span><span id="resultPensionRate" class="rate-tag"></span></span>
                                 <span class="r-amount" id="resultPension">0원</span>
-                                <label class="age-toggle"><input type="checkbox" data-age="60" onchange="setAgeToggle(60, this.checked)"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span><span class="age-toggle-note">60세 이상은 면제</span></label>
+                                <label class="age-toggle"><input type="checkbox" data-age="60" onchange="setAgeToggle(60, this.checked)"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span></label>
                             </div>
                             <div class="result-row">
                                 <span class="r-label"><span class="r-name">건강보험</span><span id="resultHealthRate" class="rate-tag"></span></span>
@@ -145,16 +151,16 @@
                 <div id="employerResultSection" style="display:none;">
                     <section class="result-card" aria-labelledby="employerTotalLabel">
                         <div class="net-band">
-                            <h3 id="employerTotalLabel"><span class="year-tag"></span>사업주 부담 4대보험</h3>
-                            <p class="net-amount with-sub"><span id="empResultTotal">0원</span><span class="net-sub">(직원 월급여액 <b id="empDisplaySalary">0원</b>)</span></p>
-                            <p class="net-caption" id="empGrandTotal"></p>
+                            <div class="band-head"><h3 id="employerTotalLabel">사업주가 내는 4대보험</h3><span class="year-badge"></span></div>
+                            <p class="net-amount"><span id="empResultTotal">0원</span></p>
+                            <p class="net-caption">직원 월급 <span id="empDisplaySalary">0원</span> <span id="empGrandTotal"></span></p>
                         </div>
 
                         <div class="result-table worker-table">
                             <div class="result-row">
                                 <span class="r-label"><span class="r-name">국민연금</span><span id="empPensionRate" class="rate-tag"></span></span>
                                 <span class="r-amount" id="empPension">0원</span>
-                                <label class="age-toggle"><input type="checkbox" data-age="60" onchange="setAgeToggle(60, this.checked)"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span><span class="age-toggle-note">60세 이상은 면제</span></label>
+                                <label class="age-toggle"><input type="checkbox" data-age="60" onchange="setAgeToggle(60, this.checked)"><span class="age-sw" aria-hidden="true"></span><span class="age-toggle-name">60세 이상</span></label>
                             </div>
                             <div class="result-row">
                                 <span class="r-label"><span class="r-name">건강보험</span><span id="empHealthRate" class="rate-tag"></span></span>
@@ -215,7 +221,7 @@
                 </div>
 
                 <!-- PC에서 계산 전에 오른쪽 칸이 비어 보이지 않게 하는 자리 표시 (결과가 나오면 CSS로 숨김) -->
-                <div class="result-empty">월급여액을 넣고<br>계산하기를 누르면 여기에 결과가 나와요</div>
+                <div class="result-empty"><b>계산 결과</b><span>월급을 입력하면 여기에 결과가 나와요.</span></div>
             </div>
         </div>
 
@@ -223,9 +229,9 @@
         <nav class="main-more" aria-label="상세 계산">
             <span class="main-more-label">상세 계산</span>
             <div class="main-more-btns">
-                <button type="button" onclick="goToExpert('totalBill')">여러 명</button>
-                <button type="button" onclick="goToExpert('foreigner')">외국인</button>
-                <button type="button" onclick="goToExpert('insurance')">보험별</button>
+                <button type="button" onclick="goToExpert('totalBill')"><span>여러 명</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+                <button type="button" onclick="goToExpert('foreigner')"><span>외국인</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+                <button type="button" onclick="goToExpert('insurance')"><span>보험별</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
         </nav>
     </div>
@@ -486,6 +492,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261208b"></script>
+    <script src="script.js?v=20261208c"></script>
 </body>
 </html>
