@@ -462,6 +462,7 @@ function showStep(id) {
     document.getElementById(id).classList.add('active');
     // 상단 막대의 오른쪽 버튼(첫 화면은 "상담", 그 외에는 "이전")을 CSS에서 바꿀 수 있게 지금 화면을 표시
     document.body.dataset.step = id;
+    if (typeof toggleFab === 'function') toggleFab(false);   // 화면이 바뀌면 떠 있는 연락처 메뉴는 닫음
     window.scrollTo(0, 0);
 }
 
