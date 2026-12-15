@@ -3284,22 +3284,27 @@ window.addEventListener('appinstalled', () => {
 const SHARE_ICON = '<svg class="install-ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
 
 function openInstall() {
-    // 안드로이드: 설치 창을 바로 띄움
-    if (installPrompt) {
-        const p = installPrompt;
-        installPrompt = null;     // 한 번만 쓸 수 있음
-        p.prompt();
-        p.userChoice.then(r => { if (r.outcome === 'accepted') setInstallEntry(false); }).catch(() => {});
-        return;
-    }
-
     const body = document.getElementById('installBody');
     const action = document.getElementById('installAction');
     action.hidden = true;
     action.onclick = null;
     const steps = list => `<ol class="install-steps">${list.map(t => `<li>${t}</li>`).join('')}</ol>`;
 
-    if (inAppBrowser) {
+    if (installPrompt) {
+        // 안드로이드: 크롬 창에 "설치"라고 나와서 놀랄 수 있으니 먼저 안심 안내, [홈 화면에 추가]를 누르면 크롬 창
+        body.innerHTML = '<p>다음 창에 <b>"설치"</b>라고 나와도 괜찮아요.</p>'
+            + '<p class="install-sub">플레이스토어 앱이 깔리는 게 아니라, 이 계산기를 바로 여는 아이콘이 홈 화면에 생기는 거예요. 지울 때는 아이콘을 길게 눌러 삭제하면 돼요.</p>';
+        action.textContent = '홈 화면에 추가';
+        action.onclick = () => {
+            const p = installPrompt;
+            installPrompt = null;     // 한 번만 쓸 수 있음
+            closeInstall();
+            if (!p) return;
+            p.prompt();
+            p.userChoice.then(r => { if (r.outcome === 'accepted') setInstallEntry(false); }).catch(() => {});
+        };
+        action.hidden = false;
+    } else if (inAppBrowser) {
         const browser = isIOSDevice ? 'Safari' : 'Chrome 같은 브라우저';
         body.innerHTML = `<p>${inAppBrowser} 안에서는 홈 화면에 추가할 수 없어요. ${browser}에서 열어 주세요.</p>`
             + steps(isIOSDevice
