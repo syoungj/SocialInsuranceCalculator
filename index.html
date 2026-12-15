@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261215a">
+    <link rel="stylesheet" href="styles.css?v=20261215b">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -239,6 +239,23 @@
                 <button type="button" onclick="goToExpert('insurance')"><span>보험별</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
         </nav>
+
+        <!-- 폰에서만: 홈 화면에 추가 (이미 홈 화면 앱으로 열었으면 숨김) -->
+        <div class="install-entry" id="installEntry" hidden>
+            <button type="button" class="install-btn" onclick="openInstall()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>홈 화면에 추가</button>
+        </div>
+    </div>
+
+    <!-- 홈 화면에 추가 안내 창 (폰 종류·브라우저에 따라 내용이 바뀜 — script.js openInstall) -->
+    <div class="install-sheet" id="installSheet" hidden onclick="if (event.target === this) closeInstall()">
+        <div class="install-card" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+            <h2 class="install-title" id="installTitle">홈 화면에 추가</h2>
+            <div class="install-body" id="installBody"></div>
+            <div class="install-actions">
+                <button type="button" class="btn-primary" id="installAction" hidden></button>
+                <button type="button" class="btn-secondary" onclick="closeInstall()">닫기</button>
+            </div>
+        </div>
     </div>
 
     <!-- 상세 계산 화면: 처음엔 계산 목록, 하나를 고르면 그 계산만 보임.
@@ -490,6 +507,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261215a"></script>
+    <script src="script.js?v=20261215b"></script>
 </body>
 </html>

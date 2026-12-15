@@ -5483,3 +5483,128 @@ body[data-step="stepExpert"] .xp-hero .bar-call {
         padding-right: 20px;
     }
 }
+
+/* ========================================
+   홈 화면에 추가 (폰에서만, 2026-12-15)
+   ======================================== */
+.install-entry {
+    display: none;
+}
+
+@media (max-width: 899px) {
+    .install-entry:not([hidden]) {
+        display: flex;
+        justify-content: center;
+        margin-top: 16px;
+    }
+}
+
+.install-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid rgba(58, 91, 214, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.55);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.install-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(19, 32, 58, 0.35);
+}
+
+.install-sheet[hidden] {
+    display: none;
+}
+
+.install-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 22px 20px 18px;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(19, 32, 58, 0.25);
+    animation: fadeIn 0.2s;
+}
+
+.install-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+}
+
+.install-body {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    word-break: keep-all;
+}
+
+.install-body p + .install-steps {
+    margin-top: 10px;
+}
+
+.install-steps {
+    margin: 0;
+    padding-left: 22px;
+}
+
+.install-steps li + li {
+    margin-top: 8px;
+}
+
+.install-steps b {
+    color: var(--accent);
+}
+
+.install-ico {
+    vertical-align: -3px;
+    color: var(--accent);
+}
+
+.install-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+p.install-sub {
+    margin-top: 10px;
+}
+
+.install-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.install-actions .btn-primary,
+.install-actions .btn-secondary {
+    flex: 1;
+    width: auto;
+    height: 50px;
+    min-height: 0;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 15px;
+}
+
+.install-actions .btn-primary[hidden] {
+    display: none;
+}

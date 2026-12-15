@@ -3240,6 +3240,102 @@ window.addEventListener('load', () => {
 });
 
 // ========================================
+// 홈 화면에 추가 — 폰 종류·브라우저마다 방법이 달라서 단추 하나로 나눠 처리
+// - 안드로이드 크롬·삼성 인터넷·엣지: 브라우저가 주는 설치 창을 바로 띄움 (beforeinstallprompt)
+// - 아이폰: 바로 추가하는 기능이 없어서 공유 단추 → 홈 화면에 추가 순서를 안내
+// - 카카오톡·네이버 등 앱 안 브라우저: 홈 화면 추가가 안 돼서 다른 브라우저로 열기부터
+// - 이미 홈 화면 앱으로 연 경우: 단추를 숨김
+// ========================================
+let installPrompt = null;
+const INSTALL_UA = navigator.userAgent;
+const isIOSDevice = /iPhone|iPad|iPod/.test(INSTALL_UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroidDevice = /Android/.test(INSTALL_UA);
+const inAppBrowser = /KAKAOTALK/i.test(INSTALL_UA) ? '카카오톡'
+    : /NAVER\(inapp/i.test(INSTALL_UA) ? '네이버 앱'
+    : /DaumApps/i.test(INSTALL_UA) ? '다음 앱'
+    : /Instagram/i.test(INSTALL_UA) ? '인스타그램'
+    : /FBAN|FBAV/i.test(INSTALL_UA) ? '페이스북'
+    : /\bLine\//i.test(INSTALL_UA) ? '라인'
+    : /BAND\//i.test(INSTALL_UA) ? '밴드'
+    : '';
+
+function isStandaloneApp() {
+    return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function setInstallEntry(show) {
+    const el = document.getElementById('installEntry');
+    if (el) el.hidden = !show;
+}
+
+setInstallEntry(!isStandaloneApp());
+
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();          // 브라우저가 알아서 띄우는 배너 대신 우리 단추로
+    installPrompt = e;
+});
+
+window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    setInstallEntry(false);
+    closeInstall();
+});
+
+const SHARE_ICON = '<svg class="install-ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+
+function openInstall() {
+    // 안드로이드: 설치 창을 바로 띄움
+    if (installPrompt) {
+        const p = installPrompt;
+        installPrompt = null;     // 한 번만 쓸 수 있음
+        p.prompt();
+        p.userChoice.then(r => { if (r.outcome === 'accepted') setInstallEntry(false); }).catch(() => {});
+        return;
+    }
+
+    const body = document.getElementById('installBody');
+    const action = document.getElementById('installAction');
+    action.hidden = true;
+    action.onclick = null;
+    const steps = list => `<ol class="install-steps">${list.map(t => `<li>${t}</li>`).join('')}</ol>`;
+
+    if (inAppBrowser) {
+        const browser = isIOSDevice ? 'Safari' : 'Chrome 같은 브라우저';
+        body.innerHTML = `<p>${inAppBrowser} 안에서는 홈 화면에 추가할 수 없어요. ${browser}에서 열어 주세요.</p>`
+            + steps(isIOSDevice
+                ? ['오른쪽 아래나 위의 <b>···</b> 또는 <b>공유</b> 단추를 눌러요.', '<b>Safari로 열기</b>(또는 <b>다른 브라우저로 열기</b>)를 눌러요.', 'Safari에서 이 단추를 다시 눌러요.']
+                : ['오른쪽 위의 <b>⋮</b> 단추를 눌러요.', '<b>다른 브라우저로 열기</b>를 눌러요.', '열린 브라우저에서 이 단추를 다시 눌러요.']);
+        // 카카오톡은 바깥 브라우저로 바로 여는 주소가 있음, 안드로이드는 크롬으로 여는 주소가 있음
+        const here = location.href.split('#')[0];
+        let open = '';
+        if (inAppBrowser === '카카오톡') open = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here);
+        else if (isAndroidDevice) open = 'intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+        if (open) {
+            action.textContent = isIOSDevice ? 'Safari로 열기' : '브라우저로 열기';
+            action.onclick = () => { location.href = open; };
+            action.hidden = false;
+        }
+    } else if (isIOSDevice) {
+        body.innerHTML = steps([
+            `화면 아래(크롬은 주소창 오른쪽)의 <b>공유</b> 단추 ${SHARE_ICON}를 눌러요.<span class="install-sub">공유 단추가 안 보이면 <b>···</b> 단추를 먼저 눌러요.</span>`,
+            '목록을 위로 올려 <b>홈 화면에 추가</b>를 눌러요.',
+            '오른쪽 위 <b>추가</b>를 누르면 끝이에요.'
+        ]);
+    } else {
+        body.innerHTML = steps([
+            '브라우저 오른쪽 위(또는 아래)의 <b>⋮</b> 또는 <b>≡</b> 메뉴를 눌러요.',
+            '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.'
+        ]) + '<p class="install-sub">이미 추가했다면 홈 화면의 <b>4대보험</b> 아이콘으로 열면 돼요.</p>';
+    }
+    document.getElementById('installSheet').hidden = false;
+}
+
+function closeInstall() {
+    const sheet = document.getElementById('installSheet');
+    if (sheet) sheet.hidden = true;
+}
+
+// ========================================
 // 기준 연도 고르기 — 각 계산의 입력 칸 안 (첫 화면·보험별·총 부과·외국인 보험료)
 // 한 곳에서 바꾸면 다른 칸·결과 제목도 모두 같은 연도로 맞춰 움직임
 // ========================================
