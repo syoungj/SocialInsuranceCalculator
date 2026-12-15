@@ -5259,3 +5259,227 @@ body[data-step="step2"] .bar-call {
     font-size: 12px;
     font-weight: 400;
 }
+
+/* ========================================
+   계산 화면(상세 계산·외국인·보험별)도 첫 화면 모양으로 (2026-12-15)
+   머리줄 없음 → 큰 제목·설명·상담, 전환 단추, 입력 카드와 결과 카드를 따로
+   ======================================== */
+body[data-step="stepExpert"] .app-bar {
+    display: none;
+}
+
+body[data-step="stepExpert"] .bar-call {
+    border-color: transparent;
+    background: rgba(58, 91, 214, 0.08);
+}
+
+#stepExpert .xp-head {
+    display: none;
+}
+
+.xp-hero {
+    padding-top: 14px;
+}
+
+.xp-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin: 0 0 10px -4px;
+    padding: 4px 6px 4px 2px;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+/* 세 계산 전환 단추: 첫 화면 "내 월급에서? / 직원 채용?"과 같은 모양 */
+.xp-switch {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: rgba(58, 91, 214, 0.06);
+    border: 1px solid rgba(58, 91, 214, 0.08);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.xp-switch .calc-switch-btn.current {
+    background: rgba(58, 91, 214, 0.14);
+    color: var(--accent);
+}
+
+/* 입력과 결과를 각각 유리 카드로 (바깥 큰 카드는 투명하게) */
+#stepExpert .xp-list {
+    margin-top: 16px;
+}
+
+#stepExpert .xp-item.current {
+    overflow: visible;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-radius: 0;
+}
+
+#stepExpert .xp-item .xp-form,
+#stepExpert .xp-item .xp-result,
+#stepExpert .fr-result-col:has(> #foreignerResult[style*="block"]) {
+    background: rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 20px;
+    box-shadow: 0 4px 16px rgba(30, 79, 194, 0.08);
+}
+
+#stepExpert .xp-item .xp-result {
+    margin-top: 16px;
+}
+
+#stepExpert .option-expand.open {
+    overflow: visible;
+}
+
+/* 외국인: 판정 결과 칸도 따로 카드 */
+#stepExpert .fr-result-col:has(> #foreignerResult[style*="block"]) {
+    margin-top: 16px;
+}
+
+#stepExpert #foreignerResult {
+    border-top: 0;
+    background: none;
+}
+
+/* 결과 머리: 왼쪽 제목, 오른쪽 연도 배지 */
+.xp-total .band-head .xp-total-label {
+    margin: 0;
+}
+
+/* PDF로 저장 / 처음부터 다시: 첫 화면과 같은 너비의 흰 유리 단추 */
+#stepExpert .xp-btn-row {
+    margin-top: 16px;
+}
+
+#stepExpert .xp-btn-row .btn-primary,
+#stepExpert .xp-btn-row .btn-secondary {
+    flex: 1;
+    width: auto;
+    padding: 0 12px;
+    white-space: nowrap;
+}
+
+#stepExpert .xp-btn-row .btn-pdf {
+    border: 1px solid var(--field-line);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--accent);
+}
+
+#stepExpert .xp-foot .xp-btn-row {
+    width: 100%;
+}
+
+@media (max-width: 899px) {
+    .xp-pdf-sub {
+        display: none;
+    }
+}
+
+@media (hover: hover) {
+    #stepExpert .xp-btn-row .btn-pdf:hover {
+        background: rgba(255, 255, 255, 0.8);
+    }
+
+    .xp-home:hover {
+        color: var(--accent);
+    }
+}
+
+/* 첫 화면 PC: "처음부터 다시"가 두 줄로 꺾이지 않게 */
+@media (min-width: 900px) {
+    #step2 .button-row .btn-primary,
+    #step2 .button-row .btn-secondary {
+        white-space: nowrap;
+        padding: 0 26px;
+    }
+
+    .xp-hero {
+        padding-top: 28px;
+    }
+
+    .xp-switch {
+        max-width: 560px;
+    }
+
+    #stepExpert .xp-btn-row .btn-primary,
+    #stepExpert .xp-btn-row .btn-secondary {
+        flex: none;
+        padding: 0 26px;
+    }
+
+    #stepExpert .xp-btn-row {
+        justify-content: flex-end;
+    }
+
+    /* 외국인 PC: 왼쪽 입력 카드, 오른쪽 결과 카드 (첫 화면처럼 사이를 띄움) */
+    #stepExpert .fr-grid {
+        gap: 20px;
+        border-top: 0;
+        align-items: stretch;
+    }
+
+    #stepExpert .fr-form {
+        border-right: 1px solid rgba(255, 255, 255, 0.8);
+        align-self: start;
+    }
+
+    #stepExpert .fr-result-col,
+    #stepExpert .fr-result-col:has(> #foreignerResult[style*="block"]) {
+        margin-top: 0;
+        background: rgba(255, 255, 255, 0.38);
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 20px;
+        box-shadow: 0 4px 16px rgba(30, 79, 194, 0.08);
+    }
+
+    #stepExpert .fr-result-col .result-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 8px;
+        height: 100%;
+        min-height: 0;
+        padding: 4px;
+        border: 0;
+        background: none;
+        text-align: left;
+    }
+
+    #stepExpert .fr-result-col .result-empty b {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--text);
+    }
+
+    #stepExpert #foreignerResult[style*="block"] ~ .result-empty {
+        display: none;
+    }
+}
+
+/* 계산 화면도 상담 단추를 제목 줄 오른쪽에, 좌우 여백은 첫 화면과 같게 */
+body[data-step="stepExpert"] .xp-hero .bar-call {
+    display: flex;
+}
+
+@media (max-width: 899px) {
+    #stepExpert.step {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}

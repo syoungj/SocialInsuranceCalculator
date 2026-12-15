@@ -1342,7 +1342,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
         <div class="xp-summary">
             <div class="xp-summary-main">
                 <div class="xp-total">
-                    <p class="xp-total-label">총 고지 예상 금액</p>
+                    <div class="band-head"><p class="xp-total-label">총 고지 예상 금액</p><span class="year-badge">${rateYear}년 기준</span></div>
                     <p class="xp-total-amount">${n(grandTotal)}<span>원</span></p>
                     ${dnBlock}
                 </div>
@@ -1370,7 +1370,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
             <div class="xp-table-wrap pc-only-block">
                 <table class="xp-table xp-worker-table">
                     <thead>
-                        <tr><th rowspan="2" scope="col" class="xp-num-col">#</th><th rowspan="2" scope="col" class="xp-left">생년월</th><th rowspan="2" scope="col">월급여</th><th colspan="5" scope="colgroup" class="xp-center xp-group-head">근로자 공제분</th><th rowspan="2" scope="col">사업주 부담분</th><th rowspan="2" scope="col" class="xp-left xp-memo">비고</th></tr>
+                        <tr><th rowspan="2" scope="col" class="xp-num-col">#</th><th rowspan="2" scope="col" class="xp-left">나이</th><th rowspan="2" scope="col">월급여</th><th colspan="5" scope="colgroup" class="xp-center xp-group-head">근로자 공제분</th><th rowspan="2" scope="col">사업주 부담분</th><th rowspan="2" scope="col" class="xp-left xp-memo">비고</th></tr>
                         <tr><th scope="col">국민연금</th><th scope="col">건강</th><th scope="col">장기요양</th><th scope="col">고용</th><th scope="col">합계</th></tr>
                     </thead>
                     <tbody>${tableRows}</tbody>
@@ -1389,7 +1389,7 @@ function buildTotalBillResultHTML(grandTotal, ownerBd) {
                 <p class="xp-notes-title">참고</p>
                 <ul>${notes.map(t => `<li>${XP_INFO_ICON}<span>${t}</span></li>`).join('')}</ul>
             </div>
-            <button class="btn-primary xp-pdf-btn" onclick="printTotalBill()">${XP_PDF_ICON}PDF로 저장 <span class="xp-pdf-sub">(근로자별 상세 내역 포함)</span></button>
+            <div class="button-row xp-btn-row"><button class="btn-primary btn-pdf xp-pdf-btn" onclick="printTotalBill()">PDF로 저장<span class="xp-pdf-sub"> (근로자별 상세 내역 포함)</span></button><button class="btn-secondary" onclick="headerRefresh()">처음부터 다시</button></div>
         </div>`;
 }
 
@@ -2364,12 +2364,12 @@ let expertDirect = false;
 function goToExpert(openItem) {
     const from = document.body.dataset.step;
     expertOrigin = from && from !== 'stepExpert' ? from : 'step2';
-    expertDirect = !!openItem;
+    openItem = openItem || 'totalBill';
+    expertDirect = true;
     populateForeignerDropdowns();
     clearExpertFields();
     showStep('stepExpert');
-    if (openItem) openExpertItem(openItem);
-    else showExpertList();
+    openExpertItem(openItem);
 }
 
 // 상단 "이전": 바로 앞에 보던 화면으로
@@ -2382,7 +2382,6 @@ function goBack() {
             showExpertList();
             return;
         }
-        toggleXpMenu(false);
         showStep(expertOrigin);
         return;
     }
@@ -2425,12 +2424,18 @@ function populateForeignerDropdowns() {
 // 상세 계산 항목 (새 계산을 넣을 때 여기와 index.html의 목록·≡ 메뉴에 함께 추가)
 const EXPERT_ITEMS = ['totalBill', 'foreigner', 'insurance'];
 
+// 계산 화면 위 큰 제목 아래 설명 한 줄
+const EXPERT_SUBS = {
+    totalBill: '여러 명의 보험료를 업종·근로자수까지 넣어 한 번에 계산해요.',
+    foreigner: '체류자격·국적별로 4대보험 대상인지 확인하고, 보험료도 계산해요.',
+    insurance: '보고 싶은 보험만 골라서 바로 계산해요.'
+};
+
 // 계산 목록 화면 — 입력·결과 내용은 지우지 않음 (다시 들어가면 그대로)
 function showExpertList() {
     const xp = document.getElementById('stepExpert');
     xp.dataset.view = 'list';
     EXPERT_ITEMS.forEach(k => document.getElementById(`${k}Expand`).classList.remove('open'));
-    toggleXpMenu(false);
     window.scrollTo(0, 0);
 }
 
@@ -2442,29 +2447,18 @@ function openExpertItem(type) {
         document.getElementById(`${k}Expand`).classList.toggle('open', k === type);
         document.getElementById(`${k}Block`).classList.toggle('current', k === type);
     });
-    document.getElementById('xpMenuTitle').textContent =
+    // 위 큰 제목·설명과 전환 단추
+    document.getElementById('xpHeroTitle').textContent =
         document.querySelector(`#${type}OptionBtn .xp-toggle-title`).textContent;
-    document.querySelectorAll('.xp-menu-item').forEach(b => b.classList.toggle('current', b.dataset.key === type));
-    toggleXpMenu(false);
+    document.getElementById('xpHeroSub').textContent = EXPERT_SUBS[type];
+    document.querySelectorAll('.xp-switch .calc-switch-btn').forEach(b => {
+        const on = b.dataset.key === type;
+        b.classList.toggle('current', on);
+        b.setAttribute('aria-pressed', on);
+    });
     if (type === 'totalBill') initTotalBillWorkerRows();
     window.scrollTo(0, 0);
 }
-
-// ≡ 버튼: 다른 계산 목록을 내리거나 올림 (force로 강제 지정)
-function toggleXpMenu(force) {
-    const menu = document.getElementById('xpMenu');
-    const btn = document.getElementById('xpMenuBtn');
-    const open = typeof force === 'boolean' ? force : menu.hidden;
-    menu.hidden = !open;
-    btn.setAttribute('aria-expanded', open);
-    btn.classList.toggle('open', open);
-}
-
-// 메뉴 바깥을 누르면 닫힘
-document.addEventListener('click', e => {
-    const menu = document.getElementById('xpMenu');
-    if (menu && !menu.hidden && !e.target.closest('.xp-bar')) toggleXpMenu(false);
-});
 
 function buildForeignerEmploymentHTML(visa) {
     const label = `"${visa.code}(${visa.name})"`;
@@ -3022,7 +3016,7 @@ function calculateForeignerPremium() {
 
     resultEl.innerHTML = `
         ${buildForeignerCalcHTML(salaryVal, visa, !excluded, employmentMode, shares.w, shares.e, ltcOff)}
-        <div class="fr-actions"><button class="btn-primary xp-pdf-btn" onclick="printForeigner()">${XP_PDF_ICON}PDF로 저장</button></div>
+        <div class="button-row xp-btn-row"><button class="btn-primary btn-pdf xp-pdf-btn" onclick="printForeigner()">PDF로 저장</button><button class="btn-secondary" onclick="headerRefresh()">처음부터 다시</button></div>
     `;
     resultEl.style.display = 'block';
 }
