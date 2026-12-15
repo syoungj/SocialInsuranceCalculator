@@ -3292,7 +3292,7 @@ function openInstall() {
 
     if (installPrompt) {
         // 안드로이드: 크롬 창에 "설치"라고 나와서 놀랄 수 있으니 먼저 안심 안내, [홈 화면에 추가]를 누르면 크롬 창
-        body.innerHTML = '<p>다음 창에 <b>"설치"</b>가 나오면 <b>"설치"</b>를 선택해 주세요. 실제로는 설치되지 않습니다.</p>'
+        body.innerHTML = '<p>다음 창에 <b>"설치"</b>가 나오면 <b>"설치"</b>를 선택해 주세요.</p>'
             + '<p class="install-sub">바로가기 아이콘만 설치됩니다.</p>';
         action.textContent = '홈 화면에 추가';
         action.onclick = () => {
