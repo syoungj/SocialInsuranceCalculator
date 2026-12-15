@@ -3335,6 +3335,22 @@ function openInstall() {
     document.getElementById('installSheet').hidden = false;
 }
 
+// 오른쪽 아래 작은 상담 단추 (폰에서만) — 누르면 전화·문자가 펼쳐지고, 바깥을 누르면 닫힘
+function toggleFab(force) {
+    const menu = document.getElementById('fabMenu');
+    const btn = document.getElementById('fabBtn');
+    if (!menu || !btn) return;
+    const open = typeof force === 'boolean' ? force : menu.hidden;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open);
+    btn.classList.toggle('open', open);
+}
+
+document.addEventListener('click', e => {
+    const menu = document.getElementById('fabMenu');
+    if (menu && !menu.hidden && !e.target.closest('.fab')) toggleFab(false);
+});
+
 function closeInstall() {
     const sheet = document.getElementById('installSheet');
     if (sheet) sheet.hidden = true;
