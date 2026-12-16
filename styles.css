@@ -6174,3 +6174,31 @@ footer {
         padding: 0 10px;
     }
 }
+
+/* 신고 요청 날짜 칸 (2026-12-16): 아이폰 사파리는 고른 날짜를 칸 위쪽에 붙여 그리고,
+   안쪽 글자 높이만큼 칸을 늘려 아래 테두리를 넘김 → 기본 모양을 끄고 높이·줄높이를 고정해 가운데로 */
+.rp-form input[type="date"].xp-input {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 40px;
+    text-align: left;
+    overflow: hidden;
+}
+
+.rp-form input[type="date"]::-webkit-date-and-time-value {
+    margin: 0;
+    min-height: 0;
+    line-height: 40px;
+    text-align: left;
+}
+
+.rp-form input[type="date"]::-webkit-datetime-edit {
+    padding: 0;
+    line-height: 40px;
+}
