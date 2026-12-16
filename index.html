@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261216c">
+    <link rel="stylesheet" href="styles.css?v=20261216d">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -519,7 +519,6 @@
                                     <button type="button" data-type="pay" onclick="rpOpen('pay')">보수 변경</button>
                                     <button type="button" data-type="leave" onclick="rpOpen('leave')">휴직 · 복직</button>
                                 </div>
-                                <button type="button" class="rp-back" onclick="rpShowList()">신고 목록</button>
                             </div>
 
                             <nav class="calc-switch xp-switch rp-leave-switch" id="rpLeaveSwitch" aria-label="휴직 신고 종류" hidden>
@@ -582,7 +581,7 @@
                                         </div>
                                     </div>
                                     <label class="rp-check"><input type="checkbox" id="rpAcqDep">건강보험 피부양자 등록</label>
-                                    <p class="rp-note rp-sub-note" id="rpAcqDepNote" hidden>※ 등록할 당사자 기준 가족관계증명서 <b>"상세본"</b>을 보내 주세요.<br>※ 자녀 등록시 아들 만 30세 이상, 딸 만 28세 이상은 <b>혼인관계증명서</b>도 보내 주세요.</p>
+                                    <p class="rp-note rp-sub-note" id="rpAcqDepNote" hidden><span class="rp-ref">※ 등록할 당사자 기준 가족관계증명서 <b>"상세본"</b>을 보내 주세요.</span><span class="rp-ref">※ 자녀 등록시 아들 만 30세 이상, 딸 만 28세 이상은 <b>혼인관계증명서</b>도 보내 주세요.</span></p>
                                 </div>
                                 <div>
                                     <label class="xp-label" for="rpAcqMemo">메모</label>
@@ -670,7 +669,7 @@
                                         <label class="radio-card"><input type="checkbox" name="rpPayIns" value="고용·산재보험">고용·산재보험</label>
                                     </div>
                                 </fieldset>
-                                <p class="rp-note" id="rpPayNote" hidden></p>
+                                <p class="rp-note rp-hang" id="rpPayNote" hidden></p>
                                 <div>
                                     <label class="xp-label" for="rpPayMemo">메모</label>
                                     <textarea id="rpPayMemo" class="xp-input" rows="2"></textarea>
@@ -716,7 +715,7 @@
                                         </div>
                                     </fieldset>
                                 </div>
-                                <p class="rp-note" id="rpBothNote" hidden>※ 건강보험은 육아휴직만 신고할 수 있습니다. 그러니 육아휴직 전에 아이생일과 성별을 꼭 알려 주세요.</p>
+                                <p class="rp-note rp-hang" id="rpBothNote" hidden>※ 건강보험은 육아휴직만 신고할 수 있습니다. 그러니 육아휴직 전에 아이생일과 성별을 꼭 알려 주세요.</p>
                                 <div>
                                     <label class="xp-label" for="rpLeaveMemo">메모</label>
                                     <textarea id="rpLeaveMemo" class="xp-input" rows="2"></textarea>
@@ -807,6 +806,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261216c"></script>
+    <script src="script.js?v=20261216d"></script>
 </body>
 </html>

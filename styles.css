@@ -6202,3 +6202,15 @@ footer {
     padding: 0;
     line-height: 40px;
 }
+
+/* ※ 안내 여러 줄: 줄이 꺾이면 ※ 뒤 글자에 맞춰 들여 씀 */
+.rp-ref {
+    display: block;
+    padding-left: 1.25em;
+    text-indent: -1.25em;
+}
+
+.rp-note.rp-hang {
+    padding-left: calc(12px + 1.25em);
+    text-indent: -1.25em;
+}
