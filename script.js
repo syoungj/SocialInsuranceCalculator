@@ -2098,6 +2098,7 @@ function clearExpertFields() {
     totalBillIndustryIdx = '';
 
     clearInsuranceFields();
+    if (typeof rpClearAll === 'function') rpClearAll();
 }
 
 // 처음부터 다시 — 첫 화면 입력을 지우고 맨 위로
@@ -2423,13 +2424,14 @@ function populateForeignerDropdowns() {
 }
 
 // 상세 계산 항목 (새 계산을 넣을 때 여기와 index.html의 목록·≡ 메뉴에 함께 추가)
-const EXPERT_ITEMS = ['totalBill', 'foreigner', 'insurance'];
+const EXPERT_ITEMS = ['totalBill', 'foreigner', 'insurance', 'report'];
 
 // 계산 화면 위 큰 제목 아래 설명 한 줄
 const EXPERT_SUBS = {
     totalBill: '여러 명의 보험료를 업종·근로자수까지 넣어 한 번에 계산해요.',
     foreigner: '체류자격·국적별로 4대보험 대상인지 확인하고, 보험료도 계산해요.',
-    insurance: '보고 싶은 보험만 골라서 바로 계산해요.'
+    insurance: '보고 싶은 보험만 골라서 바로 계산해요.',
+    report: '※ 입력한 내용은 서버에 저장되지 않습니다.'
 };
 
 // 계산 목록 화면 — 입력·결과 내용은 지우지 않음 (다시 들어가면 그대로)
@@ -2457,7 +2459,9 @@ function openExpertItem(type) {
         b.classList.toggle('current', on);
         b.setAttribute('aria-pressed', on);
     });
+    document.getElementById('xpHeroSub').classList.toggle('rp-notice', type === 'report');
     if (type === 'totalBill') initTotalBillWorkerRows();
+    if (type === 'report') rpEnter();
     window.scrollTo(0, 0);
 }
 
@@ -3414,3 +3418,451 @@ syncYearUI();
         else if (y < lastY - 8) { bar.classList.remove('bar-hidden'); lastY = y; }
     }, { passive: true });
 })();
+
+// ========================================
+// 신고 요청 — 정해진 양식에 채워서 사무실로 보냄 (2026-12-16)
+// 서버로 보내지 않음: 폰은 문자 앱에 내용을 채워 열고, PC는 QR(폰 카메라로 찍으면 문자 앱이 열림),
+// 카톡은 복사해서 붙여넣기. 사업장명만 최근 목록으로 이 브라우저에 기억해 둠(자동 완성용)
+// 필수: 공통 = 사업장명·성명 / 취득 = 주민번호·입사일·월 급여 / 상실 = 마지막 근무일·퇴사 사유
+//       이직확인서 = 공통만 / 보수 변경 = 변경월·변경 후 보수 / 휴직 = 휴직 사유(육아휴직이면 아이 생일·성별)
+//       휴직연장 = 연장 종료일 / 복직 = 복직일·복직 후 급여
+// ========================================
+const RP_TO = '01052840091';
+const RP_TITLES = { acq: '취득 (입사)', loss: '상실 (퇴사)', cert: '이직확인서', pay: '보수 변경', leave: '휴직 · 복직' };
+const RP_BIZ_KEY = 'rpRecentBiz';
+const RP_CERT_REASONS = ['계약 만료', '권고사직', '기타'];   // 상실에서 "이직확인서도 요청"이 보이는 퇴사 사유
+let rpType = '';             // '' = 신고 목록
+let rpLeaveMode = 'leave';   // 휴직 · 복직 안: leave(휴직) / extend(휴직연장) / return(복직)
+let rpCertVals = {};         // 이직확인서 달별 급여 — 'YYYY-MM' → 입력값 (마지막 근무일을 바꿔도 겹치는 달은 유지)
+let rpCertRowsKey = null;
+
+const rpEl = id => document.getElementById(id);
+const rpVal = id => rpEl(id).value.trim();
+const rpRadio = name => { const c = document.querySelector(`input[name="${name}"]:checked`); return c ? c.value : ''; };
+const rpIsPhone = () => isIOSDevice || isAndroidDevice || /Mobi/i.test(navigator.userAgent);
+
+function rpEnter() {
+    const visa = rpEl('rpAcqVisa');
+    if (visa.options.length === 0) {
+        fillSelectOptions(visa, '선택', VISA_TYPES, v => `${v.code} (${v.name})`);
+    }
+    const yr = rpEl('rpPayYear');
+    if (yr.options.length === 0) {
+        for (let y = THIS_YEAR - 1; y <= THIS_YEAR + 1; y++) yr.add(new Option(`${y}년`, y));
+        yr.value = THIS_YEAR;
+        const mo = rpEl('rpPayMonth');
+        mo.add(new Option('월', ''));
+        for (let m = 1; m <= 12; m++) mo.add(new Option(`${m}월`, m));
+    }
+    rpEl('rpSmsBtn').textContent = rpIsPhone() ? '문자로 보내기' : '폰으로 문자 보내기 (QR)';
+    rpFillBizList();
+    rpShow();
+}
+
+function rpShow() {
+    const form = rpEl('rpForm');
+    form.dataset.type = rpType;
+    rpToggleMenu(false);
+    if (!rpType) return;
+    rpEl('rpMenuTitle').textContent = RP_TITLES[rpType];
+    rpEl('rpMenu').querySelectorAll('button').forEach(b => b.classList.toggle('current', b.dataset.type === rpType));
+    const key = rpType === 'leave' ? `leave-${rpLeaveMode}` : rpType;
+    form.querySelectorAll('.rp-sec').forEach(sec => { sec.hidden = sec.dataset.for !== key; });
+    rpEl('rpLeaveSwitch').hidden = rpType !== 'leave';
+    rpEl('rpLeaveSwitch').querySelectorAll('.calc-switch-btn').forEach(b => {
+        const on = b.dataset.mode === rpLeaveMode;
+        b.classList.toggle('current', on);
+        b.setAttribute('aria-pressed', on);
+    });
+    rpRefresh();
+}
+
+function rpOpen(type) {
+    rpType = type;
+    rpMsg('', '');
+    rpShow();
+    const top = rpEl('rpForm').getBoundingClientRect().top + window.scrollY - 12;
+    if (window.scrollY > top) window.scrollTo(0, top);
+}
+
+function rpShowList() {
+    rpType = '';
+    rpMsg('', '');
+    rpShow();
+}
+
+function rpSetLeaveMode(mode) {
+    rpLeaveMode = mode;
+    rpMsg('', '');
+    rpShow();
+}
+
+function rpToggleMenu(force) {
+    const menu = rpEl('rpMenu');
+    const open = typeof force === 'boolean' ? force : menu.hidden;
+    menu.hidden = !open;
+    rpEl('rpMenuBtn').setAttribute('aria-expanded', open);
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.rp-top')) rpToggleMenu(false);
+});
+
+// 상실에서 "이직확인서도 요청"을 켜 둔 상태 = 이직확인서를 상실과 함께 보냄
+const rpLinked = () => rpEl('rpLossCert').checked;
+
+// 입력할 때마다: 체크·고른 값에 따라 칸을 보이거나 숨김
+function rpRefresh() {
+    // 취득
+    const foreign = rpEl('rpAcqForeign').checked;
+    rpEl('rpAcqContractRow').hidden = !rpEl('rpAcqContract').checked;
+    rpEl('rpAcqForeignRow').hidden = !foreign;
+    rpEl('rpRrnLabel').textContent = foreign ? '외국인등록번호' : '주민번호';
+    rpEl('rpAcqDepNote').hidden = !rpEl('rpAcqDep').checked;
+
+    // 상실
+    const lossReason = rpRadio('rpLossReason');
+    rpEl('rpLossEtc').hidden = lossReason !== '기타';
+    const certOk = RP_CERT_REASONS.includes(lossReason);
+    rpEl('rpLossCertRow').hidden = !certOk;
+    if (!certOk) rpEl('rpLossCert').checked = false;
+    const ly = rpVal('rpLossDate').slice(0, 4);
+    rpEl('rpLossYearThis').textContent = ly ? `(${ly}년)` : '';
+    rpEl('rpLossYearPrev').textContent = ly ? `(${ly - 1}년)` : '';
+
+    // 이직확인서 — 상실과 함께면 성명·마지막 근무일은 상실 것을 씀
+    const linked = rpLinked();
+    rpEl('rpLinked').hidden = !(rpType === 'cert' && linked);
+    rpEl('rpLinkedText').innerHTML = `<b>${rpEsc(rpVal('rpName') || '이 직원')}</b> 상실신고와 함께 보내요`;
+    rpEl('rpCertDateRow').hidden = linked;
+    rpBuildCertMonths(linked ? rpVal('rpLossDate') : rpVal('rpCertDate'));
+
+    // 보수 변경 — 국민연금은 변경월 다음 달부터
+    const pension = !!document.querySelector('input[name="rpPayIns"][value="국민연금"]:checked');
+    const note = rpEl('rpPayNote');
+    note.hidden = !pension;
+    if (pension) {
+        const y = parseInt(rpEl('rpPayYear').value, 10), m = parseInt(rpEl('rpPayMonth').value, 10);
+        note.textContent = m
+            ? `※ 국민연금 규정에 따라 ${m === 12 ? y + 1 : y}년 ${m === 12 ? 1 : m + 1}월부터 적용`
+            : '※ 국민연금 규정에 따라 변경월 다음 달부터 적용';
+    }
+
+    // 휴직 — 사유에 맞는 기간 칸
+    const lr = rpRadio('rpLeaveReason');
+    rpEl('rpLeaveEtc').hidden = lr !== '기타';
+    rpEl('rpPerMat').hidden = !(lr === '출산전후휴가' || lr === '출산전후휴가 + 육아휴직');
+    rpEl('rpPerChild').hidden = !(lr === '육아휴직' || lr === '출산전후휴가 + 육아휴직');
+    rpEl('rpPerLeave').hidden = !['질병', '산재', '기타'].includes(lr);
+    rpEl('rpChildInfo').hidden = lr !== '육아휴직';
+    rpEl('rpBothNote').hidden = lr !== '출산전후휴가 + 육아휴직';
+
+    // 복직
+    rpEl('rpRetAmtRow').hidden = rpRadio('rpRetPay') !== 'diff';
+}
+
+// 이직확인서 달별 칸: 마지막 근무일 다음 날(이직일)에서 거꾸로 3개월. 예) 12/15 → 9/16 ~ 12/15
+function rpCertMonthList(dateStr) {
+    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+    if (!mt) return [];
+    const ly = +mt[1], lm = +mt[2] - 1, ld = +mt[3];
+    const leave = new Date(ly, lm, ld + 1);
+    const base = new Date(leave.getFullYear(), leave.getMonth() - 3, 1);
+    const dim = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+    const start = leave.getDate() <= dim
+        ? new Date(base.getFullYear(), base.getMonth(), leave.getDate())
+        : new Date(base.getFullYear(), base.getMonth() + 1, 1);
+    const lastDim = new Date(ly, lm + 1, 0).getDate();
+    const rows = [];
+    let y = start.getFullYear(), m = start.getMonth();
+    while (y < ly || (y === ly && m <= lm)) {
+        const first = rows.length === 0, last = y === ly && m === lm;
+        let label = (y !== ly ? `${y}년 ` : '') + `${m + 1}월`;
+        if (first && start.getDate() !== 1) label += ` (${start.getDate()}일부터)`;
+        if (last && ld !== lastDim) label += ` (${ld}일까지)`;
+        rows.push({ key: `${y}-${String(m + 1).padStart(2, '0')}`, label });
+        if (++m > 11) { m = 0; y++; }
+    }
+    return rows;
+}
+
+function rpBuildCertMonths(dateStr) {
+    const rows = rpCertMonthList(dateStr);
+    const key = rows.map(r => r.key + r.label).join('|');
+    if (key === rpCertRowsKey) return;
+    rpCertRowsKey = key;
+    rpEl('rpCertMonthsHint').hidden = rows.length > 0;
+    rpEl('rpCertMonths').innerHTML = rows.map(r => `
+        <div class="rp-month">
+            <span class="rp-month-label">${r.label}</span>
+            <div class="rp-unit"><input type="text" class="xp-input money-input" inputmode="numeric" autocomplete="off" data-key="${r.key}" aria-label="${r.label} 급여" value="${rpEsc(rpCertVals[r.key] || '')}"><span>원</span></div>
+        </div>`).join('');
+}
+
+function rpEsc(t) {
+    return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+// 주민번호 칸: 숫자만, 앞 6자리 뒤에 - 자동
+document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.id === 'rpRrn') {
+        const d = el.value.replace(/[^0-9]/g, '').slice(0, 13);
+        el.value = d.length > 6 ? `${d.slice(0, 6)}-${d.slice(6)}` : d;
+    }
+    if (el.dataset && el.dataset.key && el.closest('#rpCertMonths')) rpCertVals[el.dataset.key] = el.value;
+});
+
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
+    if (!e.target.closest || !e.target.closest('#rpForm')) return;
+    e.target.classList.remove('rp-invalid');
+    const box = e.target.closest('.rp-field');
+    if (box) box.classList.remove('rp-invalid');
+    rpEl('rpDone').hidden = true;
+    if (!rpEl('rpForm').querySelector('.rp-invalid')) rpEl('rpError').hidden = true;   // 빈 칸을 다 채우면 경고 문구도 숨김
+    rpRefresh();
+    // 상실에서 "이직확인서도 요청"을 켜면 이직확인서 양식으로 넘어감
+    if (ev === 'change' && e.target.id === 'rpLossCert' && e.target.checked) rpOpen('cert');
+}));
+
+// ---------- 보낼 글 만들기 ----------
+const rpMoneyText = v => { const n = parseMoney(v); return n ? `${formatNumber(n)}원` : ''; };
+const rpRange = (a, b) => (a || b) ? `${a || '(시작일)'} ~ ${b || '(종료일)'}` : '';
+
+function rpLines(title) {
+    const lines = [title];
+    lines.add = (label, value) => { if (value) lines.push(label ? `${label}: ${value}` : value); return lines; };
+    return lines;
+}
+
+function rpCommon(L) {
+    return L.add('사업장', rpVal('rpBiz')).add('성명', rpVal('rpName'));
+}
+
+function rpNeed(errs, ok, el, label, type) {
+    if (!ok) errs.push({ el, label, type });
+}
+
+function rpCertText(errs, standalone) {
+    const L = rpLines('[이직확인서 요청]');
+    if (standalone) {
+        rpCommon(L);
+        L.add('마지막 근무일', rpVal('rpCertDate'));
+    }
+    const h = rpVal('rpCertHours');
+    L.add('1일 근로시간', h ? `${h}시간` : '');
+    const months = rpCertMonthList(standalone ? rpVal('rpCertDate') : rpVal('rpLossDate'))
+        .map(r => ({ r, v: rpMoneyText(rpCertVals[r.key] || '') })).filter(x => x.v);
+    if (months.length) {
+        L.push('달별 급여(세전)');
+        months.forEach(x => L.push(`- ${x.r.label}: ${x.v}`));
+    }
+    L.add('메모', rpVal('rpCertMemo'));
+    return L.join('\n');
+}
+
+function rpLossText(errs) {
+    const L = rpLines('[4대보험 상실신고 요청]');
+    rpCommon(L);
+    const date = rpVal('rpLossDate'), reason = rpRadio('rpLossReason');
+    rpNeed(errs, date, rpEl('rpLossDate'), '마지막 근무일', 'loss');
+    rpNeed(errs, reason, rpEl('rpLossReasonBox'), '퇴사 사유', 'loss');
+    L.add('마지막 근무일', date);
+    L.add('퇴사 사유', reason === '기타' && rpVal('rpLossEtc') ? `기타 (${rpVal('rpLossEtc')})` : reason);
+    const y = date.slice(0, 4);
+    L.add(y ? `${y}년 총 보수` : '퇴사년 총 보수', rpMoneyText(rpVal('rpLossPayThis')));
+    L.add(y ? `${y - 1}년 총 보수` : '퇴사 전년 총 보수', rpMoneyText(rpVal('rpLossPayPrev')));
+    if (rpLinked()) L.add('', '이직확인서도 요청');
+    L.add('메모', rpVal('rpLossMemo'));
+    let text = L.join('\n');
+    if (rpLinked()) text += '\n\n' + rpCertText(errs, false);
+    return text;
+}
+
+function rpBuild() {
+    const errs = [];
+    rpNeed(errs, rpVal('rpBiz'), rpEl('rpBiz'), '사업장명');
+    rpNeed(errs, rpVal('rpName'), rpEl('rpName'), '성명');
+    let text = '';
+
+    if (rpType === 'acq') {
+        const foreign = rpEl('rpAcqForeign').checked;
+        const rrnLabel = foreign ? '외국인등록번호' : '주민번호';
+        const rrn = rpVal('rpRrn'), date = rpVal('rpAcqDate'), pay = rpMoneyText(rpVal('rpAcqPay'));
+        rpNeed(errs, rrn, rpEl('rpRrn'), rrnLabel);
+        if (rrn && rrn.replace(/[^0-9]/g, '').length !== 13) errs.push({ el: rpEl('rpRrn'), label: `${rrnLabel} 13자리` });
+        rpNeed(errs, date, rpEl('rpAcqDate'), '입사일');
+        rpNeed(errs, pay, rpEl('rpAcqPay'), '월 급여');
+        const L = rpLines('[4대보험 취득신고 요청]');
+        rpCommon(L).add(rrnLabel, rrn).add('입사일', date).add('월 급여(세전)', pay);
+        if (rpEl('rpAcqContract').checked) L.add('계약직', rpVal('rpAcqEnd') ? `종료일 ${rpVal('rpAcqEnd')}` : '예');
+        if (foreign) {
+            const v = rpEl('rpAcqVisa').value;
+            const visa = v === '' ? '' : `${VISA_TYPES[+v].code}(${VISA_TYPES[+v].name})`;
+            L.add('외국인', [rpVal('rpAcqNation') && `국적 ${rpVal('rpAcqNation')}`, visa && `체류자격 ${visa}`].filter(Boolean).join(', ') || '예');
+        }
+        if (rpEl('rpAcqDep').checked) L.add('건강보험 피부양자 등록', '있음');
+        L.add('메모', rpVal('rpAcqMemo'));
+        text = L.join('\n');
+    } else if (rpType === 'loss' || (rpType === 'cert' && rpLinked())) {
+        text = rpLossText(errs);
+    } else if (rpType === 'cert') {
+        text = rpCertText(errs, true);
+    } else if (rpType === 'pay') {
+        const y = rpEl('rpPayYear').value, m = rpEl('rpPayMonth').value, amt = rpMoneyText(rpVal('rpPayAmt'));
+        rpNeed(errs, m, rpEl('rpPayYm'), '변경월');
+        rpNeed(errs, amt, rpEl('rpPayAmt'), '변경 후 보수');
+        const ins = [...document.querySelectorAll('input[name="rpPayIns"]:checked')].map(c => c.value).join(', ');
+        const L = rpLines('[보수 변경 신고 요청]');
+        rpCommon(L).add('변경월', m ? `${y}년 ${m}월` : '').add('변경 후 보수', amt).add('변경할 보험', ins).add('메모', rpVal('rpPayMemo'));
+        text = L.join('\n');
+    } else if (rpType === 'leave' && rpLeaveMode === 'leave') {
+        const lr = rpRadio('rpLeaveReason');
+        rpNeed(errs, lr, rpEl('rpLeaveReasonBox'), '휴직 사유');
+        const L = rpLines('[휴직 신고 요청]');
+        rpCommon(L).add('휴직 사유', lr === '기타' && rpVal('rpLeaveEtc') ? `기타 (${rpVal('rpLeaveEtc')})` : lr);
+        if (!rpEl('rpPerMat').hidden) L.add('출산전후휴가', rpRange(rpVal('rpMatStart'), rpVal('rpMatEnd')));
+        if (!rpEl('rpPerChild').hidden) L.add('육아휴직', rpRange(rpVal('rpChildStart'), rpVal('rpChildEnd')));
+        if (!rpEl('rpPerLeave').hidden) L.add('휴직 기간', rpRange(rpVal('rpLeaveStart'), rpVal('rpLeaveEnd')));
+        if (lr === '육아휴직') {
+            rpNeed(errs, rpVal('rpKidBirth'), rpEl('rpKidBirth'), '아이 생일');
+            rpNeed(errs, rpRadio('rpKidSex'), rpEl('rpKidSexBox'), '아이 성별');
+            L.add('아이 생일', rpVal('rpKidBirth')).add('아이 성별', rpRadio('rpKidSex'));
+        }
+        L.add('메모', rpVal('rpLeaveMemo'));
+        text = L.join('\n');
+    } else if (rpType === 'leave' && rpLeaveMode === 'extend') {
+        rpNeed(errs, rpVal('rpExtEnd'), rpEl('rpExtEnd'), '연장 종료일');
+        text = rpCommon(rpLines('[휴직연장 신고 요청]')).add('연장 종료일', rpVal('rpExtEnd')).join('\n');
+    } else if (rpType === 'leave' && rpLeaveMode === 'return') {
+        const pay = rpRadio('rpRetPay'), amt = rpMoneyText(rpVal('rpRetAmt'));
+        rpNeed(errs, rpVal('rpRetDate'), rpEl('rpRetDate'), '복직일');
+        rpNeed(errs, pay, rpEl('rpRetPayBox'), '복직 후 급여');
+        if (pay === 'diff') rpNeed(errs, amt, rpEl('rpRetAmt'), '바뀐 급여');
+        const L = rpLines('[복직 신고 요청]');
+        rpCommon(L).add('복직일', rpVal('rpRetDate'))
+            .add('복직 후 급여', pay === 'same' ? '이전과 같음' : amt)
+            .add('휴직기간 동안 지급받은 금품', rpVal('rpRetGoods'));
+        if (rpEl('rpRetQuit').checked) L.add('', '복직 후 바로 퇴사');
+        L.add('메모', rpVal('rpRetMemo'));
+        text = L.join('\n');
+    }
+    return { errs, text };
+}
+
+function rpMsg(err, done) {
+    rpEl('rpError').hidden = !err;
+    rpEl('rpError').textContent = err;
+    rpEl('rpDone').hidden = !done;
+    rpEl('rpDone').textContent = done;
+}
+
+function rpSend(kind) {
+    rpEl('rpForm').querySelectorAll('.rp-invalid').forEach(el => el.classList.remove('rp-invalid'));
+    const { errs, text } = rpBuild();
+    if (errs.length) {
+        // 상실과 함께 보내는 이직확인서에서 상실 칸이 비었으면 상실 양식으로 옮겨서 보여줌
+        if (errs.some(x => x.type === 'loss') && rpType === 'cert') rpOpen('loss');
+        errs.forEach(x => x.el.classList.add('rp-invalid'));
+        rpMsg(`${errs.map(x => x.label).join(', ')}을(를) 입력해 주세요.`, '');
+        const first = errs[0].el;
+        first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (first.focus && first.tagName === 'INPUT') first.focus({ preventScroll: true });
+        return;
+    }
+    rpRememberBiz(rpVal('rpBiz'));
+    if (kind === 'copy') {
+        rpCopy(text).then(
+            () => rpMsg('', '복사했어요. 카카오톡 대화방에 붙여넣기 해 주세요.'),
+            () => rpMsg('복사하지 못했어요. 다시 눌러 주세요.', ''));
+        return;
+    }
+    if (rpIsPhone()) {
+        rpMsg('', '');
+        window.location.href = `sms:${RP_TO}${isIOSDevice ? '&' : '?'}body=${encodeURIComponent(text)}`;
+    } else {
+        rpShowQr(text);
+    }
+}
+
+function rpCopy(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise((resolve, reject) => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        ok ? resolve() : reject();
+    });
+}
+
+// PC: QR(SMSTO 형식) — 폰 기본 카메라로 찍으면 문자 앱이 열리고 받는 번호·내용이 채워짐
+function rpShowQr(text) {
+    loadScriptOnce('lib/qrcode.js').then(() => {
+        let svg = '';
+        try {
+            const qr = qrcode(0, 'L');
+            qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+            qr.addData(`SMSTO:${RP_TO}:${text}`, 'Byte');
+            qr.make();
+            svg = qr.createSvgTag(4, 4);
+        } catch (err) {
+            rpMsg('내용이 너무 길어서 QR로 만들 수 없어요. 복사하기를 써 주세요.', '');
+            return;
+        }
+        rpEl('rpQrBox').innerHTML = svg;
+        rpEl('rpQrSheet').hidden = false;
+    }, () => rpMsg('QR을 만들지 못했어요. 복사하기를 써 주세요.', ''));
+}
+
+function rpCloseQr() {
+    rpEl('rpQrSheet').hidden = true;
+}
+
+// ---------- 사업장명 최근 목록 (이 브라우저에만, 최근 10곳) ----------
+function rpRecentBiz() {
+    try { return JSON.parse(localStorage.getItem(RP_BIZ_KEY)) || []; } catch (e) { return []; }
+}
+
+function rpRememberBiz(name) {
+    if (!name) return;
+    const list = [name, ...rpRecentBiz().filter(n => n !== name)].slice(0, 10);
+    try { localStorage.setItem(RP_BIZ_KEY, JSON.stringify(list)); } catch (e) { /* 저장 못 해도 보내기는 됨 */ }
+    rpFillBizList();
+}
+
+function rpFillBizList() {
+    rpEl('rpBizList').innerHTML = rpRecentBiz().map(n => `<option value="${rpEsc(n)}">`).join('');
+}
+
+// ---------- 지우기 ----------
+// 새로 쓰기: 지금 신고 종류는 그대로, 사업장명만 남기고 비움 (같은 사업장의 다른 직원 신고를 이어서 쓰기 좋게)
+function rpNewForm() {
+    const biz = rpEl('rpBiz').value;
+    rpClearAll(true);
+    rpEl('rpBiz').value = biz;
+    rpShow();
+}
+
+function rpClearAll(keepType) {
+    const form = rpEl('rpForm');
+    if (!form) return;
+    form.querySelectorAll('input, textarea').forEach(el => {
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+        else el.value = '';
+        el.classList.remove('rp-invalid');
+    });
+    form.querySelectorAll('.rp-invalid').forEach(el => el.classList.remove('rp-invalid'));
+    rpEl('rpAcqVisa').value = '';
+    rpEl('rpPayMonth').value = '';
+    if (rpEl('rpPayYear').options.length) rpEl('rpPayYear').value = THIS_YEAR;
+    rpCertVals = {};
+    rpCertRowsKey = null;
+    if (!keepType) { rpType = ''; rpLeaveMode = 'leave'; }
+    rpMsg('', '');
+    rpRefresh();
+}

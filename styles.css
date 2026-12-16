@@ -5736,3 +5736,441 @@ footer {
         padding-bottom: 28px;
     }
 }
+
+/* ========================================
+   신고 요청 (2026-12-16) — 목록에서 고르면 그 양식, 위 ≡ 단추로 다른 신고로
+   ======================================== */
+.main-more-btns,
+.xp-switch {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.xp-switch .calc-switch-btn {
+    white-space: nowrap;
+}
+
+/* 제목 아래 ※ 문구는 작게가 아니라 보통 크기로 */
+.main-sub.rp-notice {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.rp-form {
+    gap: 16px;
+}
+
+.rp-form[data-type=""] .rp-body,
+.rp-form:not([data-type=""]) .rp-list {
+    display: none;
+}
+
+.rp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rp-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.6);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.rp-list-item small {
+    margin-left: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-sub);
+}
+
+.rp-list-item svg {
+    flex: none;
+    color: var(--accent);
+}
+
+.rp-list-item:active {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.rp-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.rp-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.rp-menu-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(58, 91, 214, 0.2);
+    background: rgba(255, 255, 255, 0.75);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.rp-menu-btn svg {
+    flex: none;
+    color: var(--accent);
+}
+
+.rp-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 210px;
+    padding: 6px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(19, 32, 58, 0.18);
+}
+
+.rp-menu[hidden] {
+    display: none;
+}
+
+.rp-menu button {
+    padding: 12px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.rp-menu button.current {
+    background: rgba(58, 91, 214, 0.1);
+    color: var(--accent);
+}
+
+.rp-back {
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.rp-leave-switch {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rp-leave-switch[hidden],
+.rp-sec[hidden],
+.rp-body [hidden] {
+    display: none !important;
+}
+
+.rp-linked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(58, 91, 214, 0.08);
+    font-size: 14px;
+    color: var(--text);
+}
+
+.rp-linked button {
+    flex: none;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.rp-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.rp-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.rp-req {
+    margin-left: 2px;
+    color: #d14b44;
+}
+
+.rp-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.rp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rp-chips .radio-card {
+    min-height: 42px;
+    padding: 0 12px;
+    font-weight: 600;
+}
+
+.rp-etc {
+    margin-top: 8px;
+}
+
+.rp-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rp-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.rp-check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.rp-sub-fields {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 8px 30px;
+}
+
+.rp-note {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(58, 91, 214, 0.07);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-2);
+    word-break: keep-all;
+}
+
+.rp-sub-note {
+    margin: 0 0 8px 30px;
+}
+
+.rp-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-sub);
+}
+
+.rp-unit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rp-unit > span {
+    flex: none;
+    font-size: 14px;
+    color: var(--text-2);
+}
+
+.rp-range,
+.rp-ym {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rp-range .xp-input,
+.rp-ym .xp-input {
+    flex: 1;
+}
+
+.rp-range > span {
+    flex: none;
+    color: var(--text-sub);
+}
+
+.rp-date-one {
+    max-width: 260px;
+}
+
+.rp-form textarea.xp-input {
+    height: auto;
+    min-height: 64px;
+    padding: 10px;
+    font-weight: 500;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.rp-months {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rp-month {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.rp-month-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+/* 필수 칸이 비었을 때 */
+.rp-form .xp-input.rp-invalid,
+.rp-invalid .xp-input,
+.rp-invalid .radio-card {
+    border-color: #e0554f;
+    box-shadow: 0 0 0 3px rgba(224, 85, 79, 0.12);
+}
+
+.rp-done {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(58, 91, 214, 0.1);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.rp-form #rpError {
+    margin: 0;
+}
+
+.rp-send .rp-btn-sub {
+    font-weight: 500;
+}
+
+.rp-reset {
+    align-self: center;
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text-sub);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.rp-qr-card {
+    text-align: center;
+}
+
+.rp-qr svg {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    margin: 6px auto 0;
+    background: #fff;
+}
+
+.rp-qr-text {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--text-2);
+}
+
+@media (min-width: 900px) {
+    .rp-form {
+        max-width: 760px;
+    }
+
+    .rp-two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rp-sub-fields.rp-two {
+        max-width: 560px;
+    }
+
+    .rp-leave-switch {
+        max-width: 420px;
+    }
+
+    .rp-months {
+        max-width: 520px;
+    }
+
+    .rp-qr-sheet,
+    #rpQrSheet {
+        align-items: center;
+    }
+
+    .rp-send {
+        justify-content: flex-start !important;
+    }
+}
+
+#stepExpert .rp-send .btn-primary,
+#stepExpert .rp-send .btn-secondary {
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+    #stepExpert .rp-send .btn-primary,
+    #stepExpert .rp-send .btn-secondary {
+        flex: 1;
+        padding: 0 10px;
+    }
+}

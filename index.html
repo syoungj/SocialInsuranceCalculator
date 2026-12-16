@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261215h">
+    <link rel="stylesheet" href="styles.css?v=20261216a">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -234,6 +234,7 @@
                 <button type="button" onclick="goToExpert('totalBill')"><span>상세 계산</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('foreigner')"><span>외국인</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('insurance')"><span>보험별</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+                <button type="button" onclick="goToExpert('report')"><span>신고 요청</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
         </nav>
 
@@ -251,6 +252,18 @@
             <div class="install-actions">
                 <button type="button" class="btn-primary" id="installAction" hidden></button>
                 <button type="button" class="btn-secondary" onclick="closeInstall()">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 신고 요청 PC용 QR 창: 폰 카메라로 찍으면 문자 앱이 열리고 받는 번호·내용이 채워짐 (script.js rpShowQr) -->
+    <div class="install-sheet" id="rpQrSheet" hidden onclick="if (event.target === this) rpCloseQr()">
+        <div class="install-card rp-qr-card" role="dialog" aria-modal="true" aria-labelledby="rpQrTitle">
+            <h2 class="install-title" id="rpQrTitle">폰 카메라로 찍어 주세요</h2>
+            <div class="rp-qr" id="rpQrBox"></div>
+            <p class="rp-qr-text">문자 앱이 열리고 내용이 채워져 있어요. <b>보내기</b>만 누르면 돼요.</p>
+            <div class="install-actions">
+                <button type="button" class="btn-secondary" onclick="rpCloseQr()">닫기</button>
             </div>
         </div>
     </div>
@@ -275,6 +288,7 @@
             <button type="button" class="calc-switch-btn" data-key="totalBill" onclick="openExpertItem('totalBill')">상세 계산</button>
             <button type="button" class="calc-switch-btn" data-key="foreigner" onclick="openExpertItem('foreigner')">외국인</button>
             <button type="button" class="calc-switch-btn" data-key="insurance" onclick="openExpertItem('insurance')">보험별</button>
+            <button type="button" class="calc-switch-btn" data-key="report" onclick="openExpertItem('report')">신고 요청</button>
         </nav>
 
         <div class="xp-list">
@@ -470,6 +484,289 @@
                     </div>
                 </div>
             </section>
+            <!-- 신고 요청: 정해진 양식에 채워서 문자(폰)·QR(PC) 또는 복사(카톡)로 사무실에 보냄. 서버로 보내거나 저장하지 않음 (script.js 신고 요청) -->
+            <section class="xp-item" id="reportBlock">
+                <button class="xp-toggle" id="reportOptionBtn" onclick="openExpertItem('report')">
+                    <span class="xp-toggle-text">
+                        <span class="xp-toggle-title">신고 요청</span>
+                        <span class="xp-toggle-desc">취득·상실·보수 변경·휴직 신고를 양식대로 보내요</span>
+                    </span>
+                </button>
+
+                <div class="option-expand" id="reportExpand">
+                    <div class="xp-form rp-form" id="rpForm" data-type="">
+                        <!-- 처음: 신고 종류 목록 -->
+                        <div class="rp-list" id="rpList">
+                            <button type="button" class="rp-list-item" onclick="rpOpen('acq')"><span>취득<small>입사</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                            <button type="button" class="rp-list-item" onclick="rpOpen('loss')"><span>상실<small>퇴사</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                            <button type="button" class="rp-list-item" onclick="rpOpen('cert')"><span>이직확인서</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                            <button type="button" class="rp-list-item" onclick="rpOpen('pay')"><span>보수 변경</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                            <button type="button" class="rp-list-item" onclick="rpOpen('leave')"><span>휴직 · 복직</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                        </div>
+
+                        <!-- 양식: 맨 위 ≡ 단추로 다른 신고로 바로 옮김 (적어 둔 내용은 그대로) -->
+                        <div class="rp-body" id="rpBody">
+                            <div class="rp-top">
+                                <button type="button" class="rp-menu-btn" id="rpMenuBtn" aria-expanded="false" aria-controls="rpMenu" onclick="rpToggleMenu()">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                                    <span id="rpMenuTitle"></span>
+                                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                                <div class="rp-menu" id="rpMenu" hidden>
+                                    <button type="button" data-type="acq" onclick="rpOpen('acq')">취득 (입사)</button>
+                                    <button type="button" data-type="loss" onclick="rpOpen('loss')">상실 (퇴사)</button>
+                                    <button type="button" data-type="cert" onclick="rpOpen('cert')">이직확인서</button>
+                                    <button type="button" data-type="pay" onclick="rpOpen('pay')">보수 변경</button>
+                                    <button type="button" data-type="leave" onclick="rpOpen('leave')">휴직 · 복직</button>
+                                </div>
+                                <button type="button" class="rp-back" onclick="rpShowList()">신고 목록</button>
+                            </div>
+
+                            <nav class="calc-switch xp-switch rp-leave-switch" id="rpLeaveSwitch" aria-label="휴직 신고 종류" hidden>
+                                <button type="button" class="calc-switch-btn" data-mode="leave" onclick="rpSetLeaveMode('leave')">휴직</button>
+                                <button type="button" class="calc-switch-btn" data-mode="extend" onclick="rpSetLeaveMode('extend')">휴직연장</button>
+                                <button type="button" class="calc-switch-btn" data-mode="return" onclick="rpSetLeaveMode('return')">복직</button>
+                            </nav>
+
+                            <div class="rp-linked" id="rpLinked" hidden>
+                                <span id="rpLinkedText"></span>
+                                <button type="button" onclick="rpOpen('loss')">‹ 상실로 돌아가기</button>
+                            </div>
+
+                            <!-- 모든 신고 공통 -->
+                            <div class="rp-grid rp-two">
+                                <div>
+                                    <label class="xp-label" for="rpBiz">사업장명<span class="rp-req">*</span></label>
+                                    <input type="text" id="rpBiz" class="xp-input" list="rpBizList" autocomplete="off">
+                                    <datalist id="rpBizList"></datalist>
+                                </div>
+                                <div>
+                                    <label class="xp-label" for="rpName">성명<span class="rp-req">*</span></label>
+                                    <input type="text" id="rpName" class="xp-input" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <!-- 취득 -->
+                            <div class="rp-sec" data-for="acq">
+                                <div class="rp-grid rp-two">
+                                    <div>
+                                        <label class="xp-label" for="rpRrn"><span id="rpRrnLabel">주민번호</span><span class="rp-req">*</span></label>
+                                        <input type="text" id="rpRrn" class="xp-input rrn-input" inputmode="numeric" placeholder="000000-0000000" autocomplete="off">
+                                    </div>
+                                    <div>
+                                        <label class="xp-label" for="rpAcqDate">입사일<span class="rp-req">*</span></label>
+                                        <input type="date" id="rpAcqDate" class="xp-input">
+                                    </div>
+                                    <div>
+                                        <label class="xp-label" for="rpAcqPay">월 급여 <span class="xp-label-sub">(세전)</span><span class="rp-req">*</span></label>
+                                        <div class="rp-unit"><input type="text" id="rpAcqPay" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                    </div>
+                                </div>
+                                <div class="rp-checks">
+                                    <label class="rp-check"><input type="checkbox" id="rpAcqContract">계약직</label>
+                                    <div class="rp-sub-fields" id="rpAcqContractRow" hidden>
+                                        <div>
+                                            <label class="xp-label" for="rpAcqEnd">계약 종료일</label>
+                                            <input type="date" id="rpAcqEnd" class="xp-input">
+                                        </div>
+                                    </div>
+                                    <label class="rp-check"><input type="checkbox" id="rpAcqForeign">외국인</label>
+                                    <div class="rp-sub-fields rp-two" id="rpAcqForeignRow" hidden>
+                                        <div>
+                                            <label class="xp-label" for="rpAcqNation">국적</label>
+                                            <input type="text" id="rpAcqNation" class="xp-input" autocomplete="off">
+                                        </div>
+                                        <div>
+                                            <label class="xp-label" for="rpAcqVisa">체류자격</label>
+                                            <select id="rpAcqVisa" class="xp-input"></select>
+                                        </div>
+                                    </div>
+                                    <label class="rp-check"><input type="checkbox" id="rpAcqDep">건강보험 피부양자 등록</label>
+                                    <p class="rp-note rp-sub-note" id="rpAcqDepNote" hidden>등록할 당사자 기준 가족관계증명서 <b>"상세본"</b>을 같이 보내 주세요. 자녀 등록시 아들 만 30세 이상, 딸 만 28세 이상은 <b>혼인관계증명서</b>도 같이 보내 주세요.</p>
+                                </div>
+                                <div>
+                                    <label class="xp-label" for="rpAcqMemo">메모</label>
+                                    <textarea id="rpAcqMemo" class="xp-input" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- 상실 -->
+                            <div class="rp-sec" data-for="loss">
+                                <div>
+                                    <label class="xp-label" for="rpLossDate">마지막 근무일<span class="rp-req">*</span></label>
+                                    <input type="date" id="rpLossDate" class="xp-input rp-date-one">
+                                </div>
+                                <fieldset class="rp-field" id="rpLossReasonBox">
+                                    <legend class="xp-label">퇴사 사유<span class="rp-req">*</span></legend>
+                                    <div class="rp-chips">
+                                        <label class="radio-card"><input type="radio" name="rpLossReason" value="자진퇴사">자진퇴사</label>
+                                        <label class="radio-card"><input type="radio" name="rpLossReason" value="계약 만료">계약 만료</label>
+                                        <label class="radio-card"><input type="radio" name="rpLossReason" value="권고사직">권고사직</label>
+                                        <label class="radio-card"><input type="radio" name="rpLossReason" value="기타">기타</label>
+                                    </div>
+                                    <input type="text" id="rpLossEtc" class="xp-input rp-etc" placeholder="사유를 적어 주세요" autocomplete="off" hidden>
+                                </fieldset>
+                                <div class="rp-grid rp-two">
+                                    <div>
+                                        <label class="xp-label" for="rpLossPayThis">퇴사년 총 보수 <span class="xp-label-sub" id="rpLossYearThis"></span></label>
+                                        <div class="rp-unit"><input type="text" id="rpLossPayThis" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                    </div>
+                                    <div>
+                                        <label class="xp-label" for="rpLossPayPrev">퇴사 전년 총 보수 <span class="xp-label-sub" id="rpLossYearPrev"></span></label>
+                                        <div class="rp-unit"><input type="text" id="rpLossPayPrev" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                    </div>
+                                </div>
+                                <label class="rp-check" id="rpLossCertRow" hidden><input type="checkbox" id="rpLossCert">이직확인서도 요청</label>
+                                <div>
+                                    <label class="xp-label" for="rpLossMemo">메모</label>
+                                    <textarea id="rpLossMemo" class="xp-input" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- 이직확인서 (상실에서 넘어오면 마지막 근무일은 상실 것을 씀) -->
+                            <div class="rp-sec" data-for="cert">
+                                <div class="rp-grid rp-two">
+                                    <div id="rpCertDateRow">
+                                        <label class="xp-label" for="rpCertDate">마지막 근무일</label>
+                                        <input type="date" id="rpCertDate" class="xp-input">
+                                    </div>
+                                    <div>
+                                        <label class="xp-label" for="rpCertHours">1일 근로시간</label>
+                                        <div class="rp-unit"><input type="text" id="rpCertHours" class="xp-input" inputmode="decimal" autocomplete="off"><span>시간</span></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="xp-label">달별 급여 <span class="xp-label-sub">(세전)</span></p>
+                                    <div class="rp-months" id="rpCertMonths"></div>
+                                    <p class="rp-hint" id="rpCertMonthsHint">마지막 근무일을 넣으면 달별 칸이 생겨요.</p>
+                                </div>
+                                <p class="rp-note">상여금·연차수당이 있으면 메모에 적어 주세요.</p>
+                                <div>
+                                    <label class="xp-label" for="rpCertMemo">메모</label>
+                                    <textarea id="rpCertMemo" class="xp-input" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- 보수 변경 -->
+                            <div class="rp-sec" data-for="pay">
+                                <div class="rp-grid rp-two">
+                                    <div>
+                                        <label class="xp-label" for="rpPayYear">변경월<span class="rp-req">*</span></label>
+                                        <div class="rp-ym" id="rpPayYm">
+                                            <select id="rpPayYear" class="xp-input" aria-label="변경 연도"></select>
+                                            <select id="rpPayMonth" class="xp-input" aria-label="변경 월"></select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="xp-label" for="rpPayAmt">변경 후 보수<span class="rp-req">*</span></label>
+                                        <div class="rp-unit"><input type="text" id="rpPayAmt" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                    </div>
+                                </div>
+                                <fieldset class="rp-field">
+                                    <legend class="xp-label">변경할 보험</legend>
+                                    <div class="rp-chips">
+                                        <label class="radio-card"><input type="checkbox" name="rpPayIns" value="국민연금">국민연금</label>
+                                        <label class="radio-card"><input type="checkbox" name="rpPayIns" value="건강보험">건강보험</label>
+                                        <label class="radio-card"><input type="checkbox" name="rpPayIns" value="고용·산재보험">고용·산재보험</label>
+                                    </div>
+                                </fieldset>
+                                <p class="rp-note" id="rpPayNote" hidden></p>
+                                <div>
+                                    <label class="xp-label" for="rpPayMemo">메모</label>
+                                    <textarea id="rpPayMemo" class="xp-input" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- 휴직 -->
+                            <div class="rp-sec" data-for="leave-leave">
+                                <fieldset class="rp-field" id="rpLeaveReasonBox">
+                                    <legend class="xp-label">휴직 사유<span class="rp-req">*</span></legend>
+                                    <div class="rp-chips">
+                                        <label class="radio-card"><input type="radio" name="rpLeaveReason" value="출산전후휴가">출산전후휴가</label>
+                                        <label class="radio-card"><input type="radio" name="rpLeaveReason" value="육아휴직">육아휴직</label>
+                                        <label class="radio-card"><input type="radio" name="rpLeaveReason" value="출산전후휴가 + 육아휴직">출산전후휴가 + 육아휴직</label>
+                                        <label class="radio-card"><input type="radio" name="rpLeaveReason" value="질병">질병</label>
+                                        <label class="radio-card"><input type="radio" name="rpLeaveReason" value="산재">산재</label>
+                                        <label class="radio-card"><input type="radio" name="rpLeaveReason" value="기타">기타</label>
+                                    </div>
+                                    <input type="text" id="rpLeaveEtc" class="xp-input rp-etc" placeholder="사유를 적어 주세요" autocomplete="off" hidden>
+                                </fieldset>
+                                <div id="rpPerMat" hidden>
+                                    <p class="xp-label">출산전후휴가 기간</p>
+                                    <div class="rp-range"><input type="date" id="rpMatStart" class="xp-input" aria-label="출산전후휴가 시작일"><span>~</span><input type="date" id="rpMatEnd" class="xp-input" aria-label="출산전후휴가 종료일"></div>
+                                </div>
+                                <div id="rpPerChild" hidden>
+                                    <p class="xp-label">육아휴직 기간</p>
+                                    <div class="rp-range"><input type="date" id="rpChildStart" class="xp-input" aria-label="육아휴직 시작일"><span>~</span><input type="date" id="rpChildEnd" class="xp-input" aria-label="육아휴직 종료일"></div>
+                                </div>
+                                <div id="rpPerLeave" hidden>
+                                    <p class="xp-label">휴직 기간</p>
+                                    <div class="rp-range"><input type="date" id="rpLeaveStart" class="xp-input" aria-label="휴직 시작일"><span>~</span><input type="date" id="rpLeaveEnd" class="xp-input" aria-label="휴직 종료일"></div>
+                                </div>
+                                <div class="rp-grid rp-two" id="rpChildInfo" hidden>
+                                    <div>
+                                        <label class="xp-label" for="rpKidBirth">아이 생일<span class="rp-req">*</span></label>
+                                        <input type="date" id="rpKidBirth" class="xp-input">
+                                    </div>
+                                    <fieldset class="rp-field" id="rpKidSexBox">
+                                        <legend class="xp-label">아이 성별<span class="rp-req">*</span></legend>
+                                        <div class="rp-chips">
+                                            <label class="radio-card"><input type="radio" name="rpKidSex" value="남">남</label>
+                                            <label class="radio-card"><input type="radio" name="rpKidSex" value="여">여</label>
+                                        </div>
+                                    </fieldset>
+                                </div>
+                                <p class="rp-note" id="rpBothNote" hidden>※ 건강보험은 육아휴직만 신고할 수 있습니다. 그러니 육아휴직 전에 아이생일과 성별을 꼭 알려 주세요.</p>
+                                <div>
+                                    <label class="xp-label" for="rpLeaveMemo">메모</label>
+                                    <textarea id="rpLeaveMemo" class="xp-input" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- 휴직연장 -->
+                            <div class="rp-sec" data-for="leave-extend">
+                                <div>
+                                    <label class="xp-label" for="rpExtEnd">연장 종료일<span class="rp-req">*</span></label>
+                                    <input type="date" id="rpExtEnd" class="xp-input rp-date-one">
+                                </div>
+                            </div>
+
+                            <!-- 복직 -->
+                            <div class="rp-sec" data-for="leave-return">
+                                <div>
+                                    <label class="xp-label" for="rpRetDate">복직일<span class="rp-req">*</span></label>
+                                    <input type="date" id="rpRetDate" class="xp-input rp-date-one">
+                                </div>
+                                <fieldset class="rp-field" id="rpRetPayBox">
+                                    <legend class="xp-label">복직 후 급여<span class="rp-req">*</span></legend>
+                                    <div class="rp-chips">
+                                        <label class="radio-card"><input type="radio" name="rpRetPay" value="same">이전과 같음</label>
+                                        <label class="radio-card"><input type="radio" name="rpRetPay" value="diff">다름</label>
+                                    </div>
+                                    <div class="rp-unit rp-etc" id="rpRetAmtRow" hidden><input type="text" id="rpRetAmt" class="xp-input money-input" inputmode="numeric" placeholder="바뀐 급여" autocomplete="off" aria-label="복직 후 급여"><span>원</span></div>
+                                </fieldset>
+                                <div>
+                                    <label class="xp-label" for="rpRetGoods">휴직기간 동안 지급받은 금품</label>
+                                    <input type="text" id="rpRetGoods" class="xp-input" placeholder="예: 상여금 50만원" autocomplete="off">
+                                </div>
+                                <label class="rp-check"><input type="checkbox" id="rpRetQuit">복직 후 바로 퇴사</label>
+                                <div>
+                                    <label class="xp-label" for="rpRetMemo">메모</label>
+                                    <textarea id="rpRetMemo" class="xp-input" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <p class="privacy-note input-error-note" id="rpError" hidden></p>
+                            <p class="rp-done" id="rpDone" hidden></p>
+                            <div class="button-row xp-btn-row rp-send">
+                                <button type="button" class="btn-primary" id="rpSmsBtn" onclick="rpSend('sms')">문자로 보내기</button>
+                                <button type="button" class="btn-secondary" onclick="rpSend('copy')">복사하기 <span class="rp-btn-sub">(카톡)</span></button>
+                            </div>
+                            <button type="button" class="rp-reset" onclick="rpNewForm()">새로 쓰기</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 
@@ -510,6 +807,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261215h"></script>
+    <script src="script.js?v=20261216a"></script>
 </body>
 </html>
