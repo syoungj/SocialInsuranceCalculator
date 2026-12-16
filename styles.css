@@ -6214,3 +6214,14 @@ footer {
     padding-left: calc(12px + 1.25em);
     text-indent: -1.25em;
 }
+
+/* 맨 아래 작은 글자 단추 둘: 새로 쓰기 · 신고 목록 */
+.rp-foot-links {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+.rp-foot-links .rp-reset {
+    align-self: auto;
+}
