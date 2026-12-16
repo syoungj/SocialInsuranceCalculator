@@ -3594,13 +3594,29 @@ function rpBuildCertMonths(dateStr) {
     rpEl('rpCertMonths').innerHTML = rows.map(r => `
         <div class="rp-month">
             <span class="rp-month-label">${r.label}</span>
-            <div class="rp-unit"><input type="text" class="xp-input money-input" inputmode="numeric" autocomplete="off" data-key="${r.key}" aria-label="${r.label} 급여" value="${rpEsc(rpCertVals[r.key] || '')}"><span>원</span></div>
+            <div class="rp-unit"><input type="text" class="xp-input rp-money" autocomplete="off" data-key="${r.key}" aria-label="${r.label} 급여" value="${rpEsc(rpCertVals[r.key] || '')}"><span>원</span></div>
         </div>`).join('');
 }
 
 function rpEsc(t) {
     return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
+
+// 신고 요청 급여 칸: 숫자만 적는 동안은 3자리 쉼표를 찍고, 글자("240만원")가 섞이면 그대로 둠
+document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el.classList || !el.classList.contains('rp-money')) return;
+    if (!/^[\d,]*$/.test(el.value)) return;
+    const caret = el.selectionStart ?? el.value.length;
+    const before = el.value.slice(0, caret).replace(/[^0-9]/g, '').length;
+    const digits = el.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
+    const formatted = digits ? formatNumber(digits) : '';
+    if (formatted === el.value) return;
+    el.value = formatted;
+    let pos = 0;
+    for (let seen = 0; pos < formatted.length && seen < before; pos++) if (/\d/.test(formatted[pos])) seen++;
+    el.setSelectionRange(pos, pos);
+});
 
 // 주민번호 칸: 숫자만, 앞 6자리 뒤에 - 자동
 document.addEventListener('input', e => {
@@ -3625,7 +3641,13 @@ document.addEventListener('input', e => {
 }));
 
 // ---------- 보낼 글 만들기 ----------
-const rpMoneyText = v => { const n = parseMoney(v); return n ? `${formatNumber(n)}원` : ''; };
+// 급여 칸은 "240만원"처럼 글자로 적어도 됨: 숫자(쉼표)만 있으면 "2,400,000원", 아니면 적은 그대로
+const rpMoneyText = v => {
+    v = String(v).trim();
+    if (!v) return '';
+    if (/^[\d,]+$/.test(v)) { const n = parseMoney(v); return n ? `${formatNumber(n)}원` : ''; }
+    return v;
+};
 const rpRange = (a, b) => (a || b) ? `${a || '(시작일)'} ~ ${b || '(종료일)'}` : '';
 
 function rpLines(title) {

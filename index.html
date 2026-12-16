@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261216e">
+    <link rel="stylesheet" href="styles.css?v=20261216f">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -558,7 +558,7 @@
                                     </div>
                                     <div>
                                         <label class="xp-label" for="rpAcqPay">월 급여 <span class="xp-label-sub">(세전)</span></label>
-                                        <div class="rp-unit"><input type="text" id="rpAcqPay" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                        <div class="rp-unit"><input type="text" id="rpAcqPay" class="xp-input rp-money" autocomplete="off"><span>원</span></div>
                                     </div>
                                 </div>
                                 <div class="rp-checks">
@@ -608,11 +608,11 @@
                                 <div class="rp-grid rp-two">
                                     <div>
                                         <label class="xp-label" for="rpLossPayThis">퇴사년 총 보수 <span class="xp-label-sub" id="rpLossYearThis"></span></label>
-                                        <div class="rp-unit"><input type="text" id="rpLossPayThis" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                        <div class="rp-unit"><input type="text" id="rpLossPayThis" class="xp-input rp-money" autocomplete="off"><span>원</span></div>
                                     </div>
                                     <div>
                                         <label class="xp-label" for="rpLossPayPrev">퇴사 전년 총 보수 <span class="xp-label-sub" id="rpLossYearPrev"></span></label>
-                                        <div class="rp-unit"><input type="text" id="rpLossPayPrev" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                        <div class="rp-unit"><input type="text" id="rpLossPayPrev" class="xp-input rp-money" autocomplete="off"><span>원</span></div>
                                     </div>
                                 </div>
                                 <label class="rp-check" id="rpLossCertRow" hidden><input type="checkbox" id="rpLossCert">이직확인서도 요청</label>
@@ -658,7 +658,7 @@
                                     </div>
                                     <div>
                                         <label class="xp-label" for="rpPayAmt">변경 후 보수</label>
-                                        <div class="rp-unit"><input type="text" id="rpPayAmt" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
+                                        <div class="rp-unit"><input type="text" id="rpPayAmt" class="xp-input rp-money" autocomplete="off"><span>원</span></div>
                                     </div>
                                 </div>
                                 <fieldset class="rp-field">
@@ -742,7 +742,7 @@
                                         <label class="radio-card"><input type="radio" name="rpRetPay" value="same">이전과 같음</label>
                                         <label class="radio-card"><input type="radio" name="rpRetPay" value="diff">다름</label>
                                     </div>
-                                    <div class="rp-unit rp-etc" id="rpRetAmtRow" hidden><input type="text" id="rpRetAmt" class="xp-input money-input" inputmode="numeric" placeholder="바뀐 급여" autocomplete="off" aria-label="복직 후 급여"><span>원</span></div>
+                                    <div class="rp-unit rp-etc" id="rpRetAmtRow" hidden><input type="text" id="rpRetAmt" class="xp-input rp-money" placeholder="바뀐 급여" autocomplete="off" aria-label="복직 후 급여"><span>원</span></div>
                                 </fieldset>
                                 <div>
                                     <label class="xp-label" for="rpRetGoods">휴직기간 동안 지급받은 금품</label>
@@ -809,6 +809,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261216e"></script>
+    <script src="script.js?v=20261216f"></script>
 </body>
 </html>
