@@ -3423,9 +3423,8 @@ syncYearUI();
 // 신고 요청 — 정해진 양식에 채워서 사무실로 보냄 (2026-12-16)
 // 서버로 보내지 않음: 폰은 문자 앱에 내용을 채워 열고, PC는 QR(폰 카메라로 찍으면 문자 앱이 열림),
 // 카톡은 복사해서 붙여넣기. 사업장명만 최근 목록으로 이 브라우저에 기억해 둠(자동 완성용)
-// 필수: 공통 = 사업장명·성명 / 취득 = 주민번호·입사일·월 급여 / 상실 = 마지막 근무일·퇴사 사유
-//       이직확인서 = 공통만 / 보수 변경 = 변경월·변경 후 보수 / 휴직 = 휴직 사유(육아휴직이면 아이 생일·성별)
-//       휴직연장 = 연장 종료일 / 복직 = 복직일·복직 후 급여
+// 필수 칸 없음 (2026-12-16 사용자 결정): 모르는 칸 하나 때문에 못 보내고 잊어버리지 않게, 아는 것만 채워도 보냄.
+// 빈 칸은 보내는 글에서 빠짐. rpNeed는 다시 필수를 둘 때를 위해 남겨 둔 자리 (지금은 아무것도 막지 않음)
 // ========================================
 const RP_TO = '01052840091';
 const RP_TITLES = { acq: '취득 (입사)', loss: '상실 (퇴사)', cert: '이직확인서', pay: '보수 변경', leave: '휴직 · 복직' };
@@ -3639,9 +3638,7 @@ function rpCommon(L) {
     return L.add('사업장', rpVal('rpBiz')).add('성명', rpVal('rpName'));
 }
 
-function rpNeed(errs, ok, el, label, type) {
-    if (!ok) errs.push({ el, label, type });
-}
+function rpNeed() { /* 필수 칸 없음 */ }
 
 function rpCertText(errs, standalone) {
     const L = rpLines('[이직확인서 요청]');
@@ -3690,7 +3687,6 @@ function rpBuild() {
         const rrnLabel = foreign ? '외국인등록번호' : '주민번호';
         const rrn = rpVal('rpRrn'), date = rpVal('rpAcqDate'), pay = rpMoneyText(rpVal('rpAcqPay'));
         rpNeed(errs, rrn, rpEl('rpRrn'), rrnLabel);
-        if (rrn && rrn.replace(/[^0-9]/g, '').length !== 13) errs.push({ el: rpEl('rpRrn'), label: `${rrnLabel} 13자리` });
         rpNeed(errs, date, rpEl('rpAcqDate'), '입사일');
         rpNeed(errs, pay, rpEl('rpAcqPay'), '월 급여');
         const L = rpLines('[4대보험 취득신고 요청]');

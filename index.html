@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261216a">
+    <link rel="stylesheet" href="styles.css?v=20261216b">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -536,12 +536,12 @@
                             <!-- 모든 신고 공통 -->
                             <div class="rp-grid rp-two">
                                 <div>
-                                    <label class="xp-label" for="rpBiz">사업장명<span class="rp-req">*</span></label>
+                                    <label class="xp-label" for="rpBiz">사업장명</label>
                                     <input type="text" id="rpBiz" class="xp-input" list="rpBizList" autocomplete="off">
                                     <datalist id="rpBizList"></datalist>
                                 </div>
                                 <div>
-                                    <label class="xp-label" for="rpName">성명<span class="rp-req">*</span></label>
+                                    <label class="xp-label" for="rpName">성명</label>
                                     <input type="text" id="rpName" class="xp-input" autocomplete="off">
                                 </div>
                             </div>
@@ -550,15 +550,15 @@
                             <div class="rp-sec" data-for="acq">
                                 <div class="rp-grid rp-two">
                                     <div>
-                                        <label class="xp-label" for="rpRrn"><span id="rpRrnLabel">주민번호</span><span class="rp-req">*</span></label>
+                                        <label class="xp-label" for="rpRrn"><span id="rpRrnLabel">주민번호</span></label>
                                         <input type="text" id="rpRrn" class="xp-input rrn-input" inputmode="numeric" placeholder="000000-0000000" autocomplete="off">
                                     </div>
                                     <div>
-                                        <label class="xp-label" for="rpAcqDate">입사일<span class="rp-req">*</span></label>
+                                        <label class="xp-label" for="rpAcqDate">입사일</label>
                                         <input type="date" id="rpAcqDate" class="xp-input">
                                     </div>
                                     <div>
-                                        <label class="xp-label" for="rpAcqPay">월 급여 <span class="xp-label-sub">(세전)</span><span class="rp-req">*</span></label>
+                                        <label class="xp-label" for="rpAcqPay">월 급여 <span class="xp-label-sub">(세전)</span></label>
                                         <div class="rp-unit"><input type="text" id="rpAcqPay" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
                                     </div>
                                 </div>
@@ -593,11 +593,11 @@
                             <!-- 상실 -->
                             <div class="rp-sec" data-for="loss">
                                 <div>
-                                    <label class="xp-label" for="rpLossDate">마지막 근무일<span class="rp-req">*</span></label>
+                                    <label class="xp-label" for="rpLossDate">마지막 근무일</label>
                                     <input type="date" id="rpLossDate" class="xp-input rp-date-one">
                                 </div>
                                 <fieldset class="rp-field" id="rpLossReasonBox">
-                                    <legend class="xp-label">퇴사 사유<span class="rp-req">*</span></legend>
+                                    <legend class="xp-label">퇴사 사유</legend>
                                     <div class="rp-chips">
                                         <label class="radio-card"><input type="radio" name="rpLossReason" value="자진퇴사">자진퇴사</label>
                                         <label class="radio-card"><input type="radio" name="rpLossReason" value="계약 만료">계약 만료</label>
@@ -651,14 +651,14 @@
                             <div class="rp-sec" data-for="pay">
                                 <div class="rp-grid rp-two">
                                     <div>
-                                        <label class="xp-label" for="rpPayYear">변경월<span class="rp-req">*</span></label>
+                                        <label class="xp-label" for="rpPayYear">변경월</label>
                                         <div class="rp-ym" id="rpPayYm">
                                             <select id="rpPayYear" class="xp-input" aria-label="변경 연도"></select>
                                             <select id="rpPayMonth" class="xp-input" aria-label="변경 월"></select>
                                         </div>
                                     </div>
                                     <div>
-                                        <label class="xp-label" for="rpPayAmt">변경 후 보수<span class="rp-req">*</span></label>
+                                        <label class="xp-label" for="rpPayAmt">변경 후 보수</label>
                                         <div class="rp-unit"><input type="text" id="rpPayAmt" class="xp-input money-input" inputmode="numeric" autocomplete="off"><span>원</span></div>
                                     </div>
                                 </div>
@@ -680,7 +680,7 @@
                             <!-- 휴직 -->
                             <div class="rp-sec" data-for="leave-leave">
                                 <fieldset class="rp-field" id="rpLeaveReasonBox">
-                                    <legend class="xp-label">휴직 사유<span class="rp-req">*</span></legend>
+                                    <legend class="xp-label">휴직 사유</legend>
                                     <div class="rp-chips">
                                         <label class="radio-card"><input type="radio" name="rpLeaveReason" value="출산전후휴가">출산전후휴가</label>
                                         <label class="radio-card"><input type="radio" name="rpLeaveReason" value="육아휴직">육아휴직</label>
@@ -705,11 +705,11 @@
                                 </div>
                                 <div class="rp-grid rp-two" id="rpChildInfo" hidden>
                                     <div>
-                                        <label class="xp-label" for="rpKidBirth">아이 생일<span class="rp-req">*</span></label>
+                                        <label class="xp-label" for="rpKidBirth">아이 생일</label>
                                         <input type="date" id="rpKidBirth" class="xp-input">
                                     </div>
                                     <fieldset class="rp-field" id="rpKidSexBox">
-                                        <legend class="xp-label">아이 성별<span class="rp-req">*</span></legend>
+                                        <legend class="xp-label">아이 성별</legend>
                                         <div class="rp-chips">
                                             <label class="radio-card"><input type="radio" name="rpKidSex" value="남">남</label>
                                             <label class="radio-card"><input type="radio" name="rpKidSex" value="여">여</label>
@@ -726,7 +726,7 @@
                             <!-- 휴직연장 -->
                             <div class="rp-sec" data-for="leave-extend">
                                 <div>
-                                    <label class="xp-label" for="rpExtEnd">연장 종료일<span class="rp-req">*</span></label>
+                                    <label class="xp-label" for="rpExtEnd">연장 종료일</label>
                                     <input type="date" id="rpExtEnd" class="xp-input rp-date-one">
                                 </div>
                             </div>
@@ -734,11 +734,11 @@
                             <!-- 복직 -->
                             <div class="rp-sec" data-for="leave-return">
                                 <div>
-                                    <label class="xp-label" for="rpRetDate">복직일<span class="rp-req">*</span></label>
+                                    <label class="xp-label" for="rpRetDate">복직일</label>
                                     <input type="date" id="rpRetDate" class="xp-input rp-date-one">
                                 </div>
                                 <fieldset class="rp-field" id="rpRetPayBox">
-                                    <legend class="xp-label">복직 후 급여<span class="rp-req">*</span></legend>
+                                    <legend class="xp-label">복직 후 급여</legend>
                                     <div class="rp-chips">
                                         <label class="radio-card"><input type="radio" name="rpRetPay" value="same">이전과 같음</label>
                                         <label class="radio-card"><input type="radio" name="rpRetPay" value="diff">다름</label>
@@ -807,6 +807,6 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261216a"></script>
+    <script src="script.js?v=20261216b"></script>
 </body>
 </html>
