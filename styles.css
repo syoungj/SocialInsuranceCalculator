@@ -6225,3 +6225,28 @@ footer {
 .rp-foot-links .rp-reset {
     align-self: auto;
 }
+
+/* 아래 "국민노무법인 제공" 글자: 홈 화면에 추가 단추 글자(14px)만큼 (2026-12-17) */
+footer,
+.footer-main {
+    font-size: 14px;
+}
+
+.footer-mark {
+    width: 20px;
+    margin-right: 4px;
+    vertical-align: -5px;
+}
+
+@media (max-width: 899px) {
+    footer,
+    .footer-main {
+        font-size: 14px;
+    }
+
+    .footer-mark {
+        width: 20px;
+        margin-right: 4px;
+        vertical-align: -5px;
+    }
+}
