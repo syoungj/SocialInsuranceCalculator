@@ -6517,3 +6517,160 @@ body[data-step="stepLabor"] .app-bar {
         max-width: 520px;
     }
 }
+
+/* 연차 계산: 질문에 문장으로 답하는 모양 (2026-12-22 다시 만듦) */
+#lvFsRow[hidden] {
+    display: none;
+}
+
+.lv-result input[type="date"].xp-input {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    line-height: 40px;
+    text-align: left;
+}
+
+.lv-result input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+}
+
+.lv-answer {
+    padding: 4px 2px 14px;
+    border-bottom: 1px solid rgba(19, 32, 58, 0.08);
+}
+
+.lv-q {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-2);
+}
+
+.lv-a {
+    margin: 0 0 4px;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--accent);
+}
+
+.lv-s {
+    margin: 2px 0 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text);
+    word-break: keep-all;
+}
+
+.lv-s b {
+    font-weight: 800;
+}
+
+.lv-small {
+    font-size: 13px;
+    color: var(--text-sub);
+    word-break: keep-all;
+}
+
+p.lv-small {
+    margin: 4px 0 8px;
+    line-height: 1.6;
+}
+
+.lv-s.lv-warn {
+    font-size: 14px;
+    color: #b0362f;
+    font-weight: 700;
+}
+
+details.lv-more {
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.55);
+    padding: 0 14px;
+}
+
+details.lv-more > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+}
+
+details.lv-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.lv-more > summary::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+}
+
+details.lv-more[open] > summary::before {
+    transform: rotate(45deg);
+}
+
+details.lv-more[open] {
+    padding-bottom: 14px;
+}
+
+.lv-promo-item {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.lv-promo-item p {
+    margin: 0 0 6px;
+}
+
+.lv-promo-item span {
+    font-size: 13px;
+    color: var(--text-sub);
+}
+
+.lv-promo-head {
+    font-weight: 800;
+    color: var(--text);
+}
+
+.lv-promo-sub {
+    margin-top: 10px !important;
+    font-weight: 700;
+    color: var(--text-2);
+}
+
+.lv-list-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.lv-list-table th {
+    padding: 6px 8px;
+    background: rgba(58, 91, 214, 0.08);
+    font-size: 13px;
+    color: var(--text-2);
+    text-align: left;
+}
+
+.lv-list-table td {
+    padding: 8px;
+    border-bottom: 1px solid rgba(19, 32, 58, 0.08);
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+}
