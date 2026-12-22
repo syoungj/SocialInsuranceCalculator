@@ -6674,3 +6674,15 @@ details.lv-more[open] {
     vertical-align: top;
     font-variant-numeric: tabular-nums;
 }
+
+/* PC 연락처: 누르면 번호 복사 → PC 카톡에 붙여넣기도 하니 "문자 & 카톡" (폰은 문자 앱이 열려서 "문자"만) */
+.fab-kakao {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    .fab-kakao {
+        display: inline;
+        white-space: pre;
+    }
+}
