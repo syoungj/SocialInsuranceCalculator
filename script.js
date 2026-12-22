@@ -3351,6 +3351,29 @@ function toggleFab(force) {
     btn.classList.toggle('open', open);
 }
 
+// PC에서는 전화·문자·이메일 연결이 안 되거나 엉뚱한 앱(크롬 새 창 등)이 열림 → 누르면 번호·주소를 복사만 함 (2026-12-22)
+document.addEventListener('click', e => {
+    const item = e.target.closest('.fab-item');
+    if (!item || isIOSDevice || isAndroidDevice || /Mobi/i.test(navigator.userAgent)) return;
+    e.preventDefault();
+    const num = item.querySelector('.fab-num');
+    if (!num) return;
+    const text = num.dataset.v || num.textContent;
+    num.dataset.v = text;
+    const done = () => {
+        num.textContent = '복사했어요';
+        clearTimeout(num._t);
+        num._t = setTimeout(() => { num.textContent = text; }, 1500);
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, done);
+    else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (err) { /* 복사 안 되면 번호만 보임 */ }
+        ta.remove(); done();
+    }
+});
+
 document.addEventListener('click', e => {
     const menu = document.getElementById('fabMenu');
     if (menu && !menu.hidden && !e.target.closest('.fab')) toggleFab(false);
