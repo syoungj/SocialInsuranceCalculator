@@ -247,8 +247,13 @@ function lvCalc() {
 
         // 3. 안 쓰고 남으면
         if (h.total) {
-            const lines = h.parts.map(p => (h.parts.length > 1 ? `${lvNum(p.amt)}일은 ` : '') + `<b>${lvDate(lvAddDays(p.exp, 1))}</b>에`);
-            html += `<div class="lv-answer"><p class="lv-q">안 쓰고 남으면</p><p class="lv-s">${lines.join(', ')} 남은 만큼 연차수당을 줘야 해요.</p></div>`;
+            // 수당이 생기는 날부터 3년 안 (임금채권 소멸시효) — 2026-12-22 사용자 지정 문구
+            const lines = h.parts.map(p => {
+                const from = lvAddDays(p.exp, 1);
+                const to = lvAddDays(lvAddMonths(from, 36), -1);
+                return (h.parts.length > 1 ? `${lvNum(p.amt)}일은 ` : '') + `<b>${lvDate(from)}</b>에서 <b>${lvDate(to)}</b> 사이에`;
+            });
+            html += `<div class="lv-answer"><p class="lv-q">안 쓰고 남으면</p><p class="lv-s">${lines.join(', ')} 연차 수당을 줘야 해요.</p></div>`;
         }
     }
 
