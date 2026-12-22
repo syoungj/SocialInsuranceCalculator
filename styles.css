@@ -6703,3 +6703,24 @@ details.lv-more[open] {
         text-decoration: none;
     }
 }
+
+/* 엑셀 받기: 아래 "국민노무법인 제공"과 같은 줄 오른쪽, PC에서만 (2026-12-22) */
+.footer-xl {
+    display: none !important;
+}
+
+@media (min-width: 900px) {
+    footer {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-right: 72px;   /* 오른쪽 아래 떠 있는 연락처 단추와 겹치지 않게 */
+    }
+
+    footer .footer-xl {
+        display: inline-flex !important;
+        flex: none;
+        font-size: 14px;
+    }
+}

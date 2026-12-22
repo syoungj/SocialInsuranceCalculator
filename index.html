@@ -10,7 +10,7 @@
     <!-- 아이폰은 아이콘을 주소별로 오래 기억함: 그림을 바꿀 땐 파일 이름 끝 숫자를 올릴 것 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-2.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261222f">
+    <link rel="stylesheet" href="styles.css?v=20261222g">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -239,11 +239,6 @@
                 <button type="button" class="mm-labor" onclick="goToLabor()"><span>노무 계산</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
         </nav>
-
-        <!-- PC에서만: 배포용 엑셀 받기 (downloads/ 폴더. 파일을 바꿀 땐 같은 이름으로 덮어쓰기, 연도가 바뀌면 이름·글자도) -->
-        <div class="xl-entry">
-            <a class="install-btn" href="downloads/4대보험공제내역_2027년.xlsx" download="4대보험공제내역_2027년.xlsx"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>2027년 4대보험 공제내역 엑셀 받기</a>
-        </div>
 
         <!-- 폰에서만: 홈 화면에 추가 (이미 홈 화면 앱으로 열었으면 숨김) -->
         <div class="install-entry" id="installEntry" hidden>
@@ -835,6 +830,8 @@
     <!-- 푸터 -->
     <footer>
         <p class="footer-main"><span class="fm-long">이 계산기는 </span><a class="footer-org" href="http://www.gmlabor.co.kr/" target="_blank" rel="noopener noreferrer"><img class="footer-mark" src="law-mark.png" alt="" width="20" height="20">국민노무법인</a><span class="fm-long">에서 제공합니다</span><span class="fm-short"> 제공</span></p>
+        <!-- PC에서만: 배포용 엑셀 받기 (downloads/ 폴더. 파일을 바꿀 땐 같은 이름으로 덮어쓰기, 연도가 바뀌면 이름·글자도) -->
+        <a class="install-btn footer-xl" href="downloads/4대보험공제내역_2027년.xlsx" download="4대보험공제내역_2027년.xlsx"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>2027년 4대보험 공제내역 엑셀 받기</a>
     </footer>
 
     <!-- PDF 저장(인쇄) 시에만 보이는 영역 — 화면에는 항상 숨겨져 있음 -->
