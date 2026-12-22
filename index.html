@@ -10,7 +10,7 @@
     <!-- 아이폰은 아이콘을 주소별로 오래 기억함: 그림을 바꿀 땐 파일 이름 끝 숫자를 올릴 것 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-2.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261217b">
+    <link rel="stylesheet" href="styles.css?v=20261222a">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -236,6 +236,7 @@
                 <button type="button" onclick="goToExpert('foreigner')"><span>외국인</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('insurance')"><span>보험별</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('report')"><span>신고 요청</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+                <button type="button" class="mm-labor" onclick="goToLabor()"><span>노무 계산</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
         </nav>
 
@@ -773,6 +774,49 @@
         </div>
     </div>
 
+    <!-- 노무 계산 (2026-12-22): 4대보험과 다른 계산 모음. 지금은 연차 계산 하나 (labor.js).
+         나중에 따로 떼려면 이 덩어리와 labor.js, styles.css의 "노무 계산" 부분만 옮기면 됨 -->
+    <div id="stepLabor" class="step" data-view="list">
+        <div class="main-hero xp-hero">
+            <button type="button" class="xp-home" onclick="lvBack()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span id="lvBackText">처음 화면</span></button>
+            <div class="main-hero-top">
+                <h1 class="main-title" id="lvTitle">노무 계산</h1>
+            </div>
+            <p class="main-sub" id="lvSub">노무 관련 계산을 모아 두었어요.</p>
+        </div>
+
+        <div class="rp-list lv-list">
+            <button type="button" class="rp-list-item" onclick="lvOpen('leave')"><span>연차 계산<small>발생일 · 개수 · 사용촉진</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+
+        <div class="lv-calc">
+            <div class="card lv-input">
+                <div class="lv-fields">
+                    <div>
+                        <label class="xp-label" for="lvHire">입사일</label>
+                        <input type="date" id="lvHire" class="xp-input">
+                    </div>
+                    <div>
+                        <label class="xp-label" for="lvFs">회계연도 시작 <span class="xp-label-sub">회계연도 기준일 때</span></label>
+                        <select id="lvFs" class="xp-input"></select>
+                    </div>
+                    <div>
+                        <label class="xp-label" for="lvEnd">마지막 근무일 <span class="xp-label-sub">퇴사했거나 퇴사 예정이면</span></label>
+                        <input type="date" id="lvEnd" class="xp-input">
+                    </div>
+                    <div>
+                        <label class="xp-label" for="lvAt">조회 날짜 <span class="xp-label-sub">이날 남아 있는 연차</span></label>
+                        <input type="date" id="lvAt" class="xp-input">
+                    </div>
+                </div>
+                <p class="rp-note">※ 상시 근로자 5명 미만 사업장은 연차휴가 규정이 적용되지 않습니다.</p>
+                <button type="button" class="rp-reset" onclick="lvReset()">처음부터 다시</button>
+            </div>
+            <div class="card lv-result" id="lvResult" hidden></div>
+            <div class="lv-empty" id="lvEmpty"><b>계산 결과</b><span>입사일을 넣으면 여기에 나와요.</span></div>
+        </div>
+    </div>
+
     <!-- 오른쪽 아래 작은 상담 단추(스마트폰 그림) — 누르면 전화·문자·이메일이 위로 펼쳐짐 (script.js toggleFab). 연락처는 여기 한 곳에만 -->
     <div class="fab" id="fab">
         <div class="fab-menu" id="fabMenu" hidden>
@@ -810,6 +854,7 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261217b"></script>
+    <script src="script.js?v=20261222a"></script>
+    <script src="labor.js?v=20261222a"></script>
 </body>
 </html>

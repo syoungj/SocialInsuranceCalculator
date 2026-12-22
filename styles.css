@@ -6250,3 +6250,270 @@ footer,
         vertical-align: -6px;
     }
 }
+
+/* ========================================
+   노무 계산 > 연차 계산 (2026-12-22, labor.js)
+   ======================================== */
+/* 첫 화면 아래 "노무 계산": 4대보험 단추 넷 아래 한 줄을 다 씀 */
+.main-more-btns .mm-labor {
+    grid-column: 1 / -1;
+}
+
+body[data-step="stepLabor"] .app-bar {
+    display: none;
+}
+
+#stepLabor[data-view="list"] .lv-calc,
+#stepLabor:not([data-view="list"]) .lv-list {
+    display: none;
+}
+
+.lv-list {
+    margin-top: 16px;
+}
+
+.lv-calc {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+    align-items: start;
+}
+
+.lv-input {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.lv-fields {
+    display: grid;
+    gap: 14px;
+}
+
+.lv-input input[type="date"].xp-input {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    line-height: 40px;
+    text-align: left;
+}
+
+.lv-input input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+}
+
+.lv-input input[type="date"]::-webkit-datetime-edit {
+    padding: 0;
+}
+
+.lv-result {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.lv-result[hidden],
+.lv-empty[hidden] {
+    display: none !important;
+}
+
+.lv-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 24px 20px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.3);
+    color: var(--text-sub);
+    font-size: 14px;
+}
+
+.lv-empty b {
+    font-size: 16px;
+    color: var(--text);
+}
+
+.lv-switch {
+    margin-bottom: 4px;
+}
+
+.lv-h {
+    margin: 10px 0 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.lv-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-2);
+    word-break: keep-all;
+}
+
+/* 조회 날짜 기준 남은 연차 */
+.lv-at {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(58, 91, 214, 0.08);
+}
+
+.lv-at-head {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-2);
+}
+
+.lv-at-num {
+    display: block;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.lv-at span {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+.lv-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+}
+
+.lv-table th {
+    padding: 8px 6px;
+    background: rgba(58, 91, 214, 0.08);
+    font-weight: 700;
+    color: var(--text-2);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.lv-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(19, 32, 58, 0.08);
+    vertical-align: top;
+    word-break: keep-all;
+}
+
+.lv-table small {
+    display: block;
+    font-size: 12px;
+    color: var(--text-sub);
+}
+
+.lv-table td b {
+    color: var(--accent);
+}
+
+.lv-date {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.lv-held {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.lv-held b {
+    color: var(--text) !important;
+}
+
+.lv-row-exp td {
+    background: rgba(230, 160, 40, 0.1);
+}
+
+.lv-exp {
+    color: #9a5b00;
+    font-weight: 600;
+}
+
+.lv-row-end td {
+    background: rgba(19, 32, 58, 0.05);
+}
+
+.lv-end {
+    font-weight: 700;
+}
+
+.lv-promo td {
+    font-variant-numeric: tabular-nums;
+}
+
+.lv-more {
+    margin-top: -4px;
+}
+
+.lv-settle {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.55);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.lv-settle p {
+    margin: 0;
+}
+
+.lv-warn {
+    margin-top: 6px !important;
+    color: #b0362f;
+    font-weight: 700;
+}
+
+.lv-notes {
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(19, 32, 58, 0.1);
+}
+
+.lv-notes p {
+    margin: 0 0 4px;
+    padding-left: 1.25em;
+    text-indent: -1.25em;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-2);
+    word-break: keep-all;
+}
+
+@media (max-width: 899px) {
+    #stepLabor.step {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .lv-table {
+        font-size: 12.5px;
+    }
+}
+
+@media (min-width: 900px) {
+    .lv-calc {
+        grid-template-columns: 340px minmax(0, 1fr);
+    }
+
+    .lv-list {
+        max-width: 520px;
+    }
+}
