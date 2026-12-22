@@ -6686,3 +6686,20 @@ details.lv-more[open] {
         white-space: pre;
     }
 }
+
+/* 배포용 엑셀 받기: PC에서만 (폰은 받아도 쓰기 어려움, 2026-12-22) */
+.xl-entry {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    .xl-entry {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    .xl-entry .install-btn {
+        text-decoration: none;
+    }
+}
