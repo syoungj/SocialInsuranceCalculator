@@ -6892,3 +6892,20 @@ details.lv-more[open] {
 @media (min-width: 900px) {
     .notice-bar { margin-top: 16px; }
 }
+
+/* 연차 ② 법 조항 이름 + i (2026-12-23) */
+.lv-law {
+    display: block;
+    text-indent: 0;
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: 12.5px;
+}
+.lv-law .term-tip { margin-left: 4px; }
+.term-pop .lv-law-link {
+    display: inline-block;
+    margin-top: 6px;
+    color: #ffd76a;
+    font-weight: 700;
+    text-decoration: underline;
+}

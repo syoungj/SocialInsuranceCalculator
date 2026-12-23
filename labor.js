@@ -177,7 +177,9 @@ function lvPromoHtml(group) {
     const e = group[0].expire;
     const e1 = lvAddDays(e, 1);
     const one = (from, to) => `<li><b>①</b> <b>${lvDate(from)} ~ ${lvMD(to)}</b> 사이에<br><span>"남은 연차가 며칠이니, 언제 쓸지 알려 달라"고 1차로 서면으로 알려요.</span></li>`;
-    const two = until => `<li><b>②</b> 직원이 10일 안에 답하지 않으면, <b>${lvDate(until)}</b>까지<br><span>회사가 쓸 날짜를 정해서 2차로 서면으로 알려요.</span></li>`;
+    const law = group[0].kind === 'month' ? 'm' : 'y';
+    const two = until => `<li><b>②</b> 직원이 10일 안에 답하지 않으면, <b>${lvDate(until)}</b>까지<br><span>회사가 연차일을 정해서 2차로 서면으로 알려요.</span>` +
+        `<span class="lv-law">${LV_LAW[law].name}<button type="button" class="term-tip" aria-expanded="false" aria-label="법 조항 내용 보기" onclick="lvToggleLaw(event, this, '${law}')">i</button></span></li>`;
     if (group[0].kind === 'month') {
         const s1 = lvSubMonths(e1, 3);
         const later = group.filter(b => b.arise > s1);
@@ -644,4 +646,29 @@ function lvDocWord() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+
+// ② 회사가 연차일을 정하는 근거 — 화면엔 조항 이름만, i를 누르면 쉬운 말 요지 + 법령 사이트 링크 (2026-12-23)
+const LV_LAW = {
+    y: { name: '근로기준법 제61조 제1항 제2호', url: 'https://www.law.go.kr/법령/근로기준법/제61조',
+         text: '직원이 1차 서면을 받고 10일 안에 사용 날짜를 알려 주지 않으면, 회사가 사용 기한이 끝나기 2개월 전까지 남은 연차의 사용 날짜를 정해 서면으로 알려야 해요.' },
+    m: { name: '근로기준법 제61조 제2항 제2호', url: 'https://www.law.go.kr/법령/근로기준법/제61조',
+         text: '입사 첫해 연차도 같아요. 직원이 1차 서면을 받고 10일 안에 알려 주지 않으면, 회사가 입사 1년이 끝나기 1개월 전까지(1차 서면 뒤에 생긴 연차는 10일 전까지) 사용 날짜를 정해 서면으로 알려야 해요.' }
+};
+function lvToggleLaw(event, btn, key) {
+    event.stopPropagation();
+    event.preventDefault();
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    closeTermTips();
+    if (!open) return;
+    const L = LV_LAW[key];
+    const pop = termPopEl();
+    pop.innerHTML = `<b>${L.name}</b><br>${L.text}<br><a class="lv-law-link" href="${L.url}" target="_blank" rel="noopener noreferrer">법령 원문 보기 ↗</a>`;
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    const left = Math.min(Math.max(r.left - 10, 12), window.innerWidth - pop.offsetWidth - 12);
+    pop.style.left = `${Math.max(left, 12)}px`;
+    pop.style.top = `${r.bottom + 6}px`;
 }
