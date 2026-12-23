@@ -177,7 +177,7 @@ function lvPromoHtml(group) {
     const e = group[0].expire;
     const e1 = lvAddDays(e, 1);
     const one = (from, to) => `<li><b>①</b> <b>${lvDate(from)} ~ ${lvMD(to)}</b> 사이에<br><span>"남은 연차가 며칠이니, 언제 쓸지 알려 달라"고 서면으로 알려요.</span></li>`;
-    const two = until => `<li><b>②</b> 직원이 10일 안에 답하지 않으면, <b>${lvDate(until)}</b>까지<br><span>회사가 쓸 날짜를 정해서 서면으로 알려요.</span></li>`;
+    const two = until => `<li><b>②</b> 직원이 10일 안에 답하지 않으면, <b>${lvDate(until)}</b>까지<br><span>회사가 쓸 날짜를 정해서 2차로 서면으로 알려요.</span></li>`;
     if (group[0].kind === 'month') {
         const s1 = lvSubMonths(e1, 3);
         const later = group.filter(b => b.arise > s1);
