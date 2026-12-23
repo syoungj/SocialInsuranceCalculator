@@ -166,6 +166,8 @@ function lvReset() {
     document.getElementById('lvFs').value = '1';
     const end = document.getElementById('lvEnd');
     if (end) end.value = '';
+    const q = document.getElementById('lvQuit');
+    if (q) q.open = false;
     lvCalc();
 }
 
@@ -289,10 +291,10 @@ function lvCalc() {
             if (diff > 1e-9) quit += `<p class="lv-s lv-warn">입사일 기준으로 계산한 것보다 ${lvNum(diff)}일 적어서, 그만큼 더 정산해야 해요.</p>`;
         }
     }
-    html += `<details class="lv-more"${end ? ' open' : ''}><summary>퇴사하면?</summary>
-        <label class="xp-label" for="lvEnd">마지막 근무일</label>
-        <input type="date" id="lvEnd" class="xp-input" value="${end ? lvFmt(end) : ''}">
-        ${quit}</details>`;
+    // 퇴사하면? — 날짜 칸이 들어 있어서 다시 그리지 않고 결과 부분만 바꿈
+    // (통째로 다시 그리면 달력을 여는 중에 칸이 새로 만들어져 날짜를 고를 수 없었음 — 2026-12-23)
+    const htmlTop = html;
+    html = '';
 
     // 연도별로 모두 보기
     const months = all.filter(b => b.kind === 'month');
@@ -319,10 +321,25 @@ function lvCalc() {
     notes.push('※ 주 15시간 이상 단시간 근로자는 시간 비례로 계산해야 해서 아직 반영하지 않았습니다.');
     html += `<div class="lv-notes">${notes.map(n => `<p>${n}</p>`).join('')}</div>`;
 
+    if (!document.getElementById('lvQuit')) {
+        box.innerHTML = `<div id="lvTop"></div>
+            <details class="lv-more" id="lvQuit"><summary>퇴사하면?</summary>
+                <label class="xp-label" for="lvEnd">마지막 근무일</label>
+                <input type="date" id="lvEnd" class="xp-input">
+                <div id="lvQuitOut"></div></details>
+            <div id="lvBottom"></div>`;
+    }
     // 펼쳐 둔 것은 다시 그려도 펼친 채로
-    const openNow = [...box.querySelectorAll('details')].map(d => d.open);
-    box.innerHTML = html;
-    box.querySelectorAll('details').forEach((d, i) => { if (openNow[i]) d.open = true; });
+    const put = (id, h) => {
+        const el = document.getElementById(id);
+        const openNow = [...el.querySelectorAll('details')].map(d => d.open);
+        el.innerHTML = h;
+        el.querySelectorAll('details').forEach((d, i) => { if (openNow[i]) d.open = true; });
+    };
+    put('lvTop', htmlTop);
+    put('lvBottom', html);
+    document.getElementById('lvQuitOut').innerHTML = quit;
+    if (end) document.getElementById('lvQuit').open = true;
     box.hidden = false;
     empty.hidden = true;
 }
