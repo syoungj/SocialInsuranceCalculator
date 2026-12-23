@@ -295,13 +295,16 @@ function lvCalc() {
     // 연도별로 모두 보기
     const months = all.filter(b => b.kind === 'month');
     let rows = '';
-    if (months.length) rows += `<tr><td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td></tr>`;
+    // 연차수당 청구기간: 사용 기한 다음 날부터 3년 (임금채권 소멸시효) — 2026-12-23 사용자 요청
+    const lvDot = t => { const [y, m, d] = lvYMD(t); return `${y}.${m}.${d}`; };
+    const payTerm = exp => { const f = lvAddDays(exp, 1); return `${lvDot(f)}<br>~ ${lvDot(lvAddDays(lvAddMonths(f, 36), -1))}`; };
+    if (months.length) rows += `<tr><td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td><td>${payTerm(months[0].expire)}</td></tr>`;
     all.filter(b => b.kind === 'year').slice(0, 10).forEach(b => {
         const amt = b.formula ? `${(Math.round(b.amt * 10) / 10).toFixed(1)}일` : `${lvNum(b.amt)}일`;
-        rows += `<tr><td>${lvFmt(b.arise)}</td><td><b>${amt}</b>${b.formula ? ` <span class="lv-small">(${b.formula})</span>` : ''}</td></tr>`;
+        rows += `<tr><td>${lvFmt(b.arise)}</td><td><b>${amt}</b>${b.formula ? ` <span class="lv-small">(${b.formula})</span>` : ''}</td><td>${payTerm(b.expire)}</td></tr>`;
     });
     html += `<details class="lv-more"><summary>연도별로 모두 보기</summary>
-        <table class="lv-list-table"><thead><tr><th>생기는 날</th><th>연차</th></tr></thead><tbody>${rows}</tbody></table>
+        <table class="lv-list-table"><thead><tr><th>생기는 날</th><th>연차</th><th>연차수당 청구기간</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="lv-small">그 뒤로도 2년마다 1일씩 늘어 최대 25일까지 생겨요.</p></details>`;
 
     // 설명 (맨 아래 따로)
