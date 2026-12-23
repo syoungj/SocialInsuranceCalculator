@@ -267,9 +267,9 @@ function lvCalc() {
         if (nx) groups = [list.filter(b => b.expire === nx.expire)];
     }
     if (groups.length) {
-        html += `<details class="lv-more"><summary>수당을 안 주려면 (연차 사용촉진)</summary>
+        html += `<details class="lv-more"><summary>연차 사용촉진 (연차수당 미발생)</summary>
             <p class="lv-small">직원이 연차를 다 쓸 수 있도록, 회사가 아래 날짜에 서면으로 알려 주세요.<br>이렇게 알렸는데도 쓰지 않은 연차는 수당을 주지 않아도 돼요.</p>
-            ${groups.map(lvPromoHtml).join('')}</details>`;
+            ${groups.map(lvPromoHtml).join('')}${lvDocBlock(groups, hire)}</details>`;
     }
 
     // 퇴사하면?
@@ -335,3 +335,310 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.id === 'lvEnd') document.getElementById('lvEnd').focus();
     });
 });
+
+
+// ---------- 사용촉진 서면 (PDF·워드) — 2026-12-23 ----------
+// 법으로 정한 양식은 없음 → 꼭 필요한 것만: 남은 연차, 사용 기한, 회신 기한, 받은 확인, 회신란
+// 칸은 모두 선택. 비우면 출력해서 손으로 적을 수 있게 빈 줄로 나옴
+const lvDocState = { sel: '', name: '', company: '', used: '', date: '' };
+let lvDocList = [];
+let lvDocHire = null;
+
+// 회신 기한: 서면을 받은 날부터 10일 이내 (받은 날은 빼고 셈 → 받은 날 + 10일)
+// ※ 노무사님 확인 대기 — 셈법이 바뀌면 여기만 고치면 됨
+function lvReplyDue(sendDate) { return lvAddDays(sendDate, 10); }
+
+function lvEsc(v) {
+    return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// 사용촉진 묶음마다 1차·2차 서면
+function lvDocItems(groups) {
+    const items = [];
+    groups.forEach(g => {
+        const e = g[0].expire;
+        const e1 = lvAddDays(e, 1);
+        if (g[0].kind === 'month') {
+            const s1 = lvSubMonths(e1, 3);
+            const early = g.filter(b => b.arise <= s1);
+            const later = g.filter(b => b.arise > s1);
+            const d2 = lvAddDays(lvSubMonths(e1, 1), -1);
+            if (early.length) {
+                items.push({ key: `m1-${e}`, stage: 1, title: '입사 첫해 연차', days: early.length, expire: e, from: s1, to: lvAddDays(s1, 9), deadline: d2 });
+                items.push({ key: `m2-${e}`, stage: 2, title: '입사 첫해 연차', days: early.length, expire: e, deadline: d2 });
+            }
+            if (later.length) {
+                const s2 = lvSubMonths(e1, 1);
+                const d3 = lvAddDays(e, -10);
+                const t = `입사 첫해 연차 중 ${later.map(b => lvMD(b.arise)).join(', ')}에 생긴 ${later.length}일`;
+                items.push({ key: `l1-${e}`, stage: 1, title: t, days: later.length, expire: e, from: s2, to: lvAddDays(s2, 4), deadline: d3 });
+                items.push({ key: `l2-${e}`, stage: 2, title: t, days: later.length, expire: e, deadline: d3 });
+            }
+        } else {
+            const st = lvSubMonths(e1, 6);
+            const amt = g.reduce((x, b) => x + b.amt, 0);
+            const d2 = lvAddDays(lvSubMonths(e1, 2), -1);
+            const t = `연차 ${lvNum(amt)}일`;
+            items.push({ key: `y1-${e}`, stage: 1, title: t, days: amt, expire: e, from: st, to: lvAddDays(st, 9), deadline: d2 });
+            items.push({ key: `y2-${e}`, stage: 2, title: t, days: amt, expire: e, deadline: d2 });
+        }
+    });
+    return items;
+}
+
+function lvDocDefaultDate(it) {
+    if (it.stage === 2) return it.deadline;
+    const today = lvParse(lvToday());
+    return today >= it.from && today <= it.to ? today : it.from;
+}
+
+function lvDocCurrent() {
+    let it = lvDocList.find(x => x.key === lvDocState.sel);
+    if (!it) { it = lvDocList[0]; lvDocState.sel = it ? it.key : ''; lvDocState.date = ''; }
+    return it;
+}
+
+function lvDocBlock(groups, hire) {
+    lvDocList = lvDocItems(groups);
+    lvDocHire = hire;
+    if (!lvDocList.length) return '';
+    return `<div class="lv-doc" id="lvDocBox">${lvDocInner()}</div>`;
+}
+
+function lvDocInner() {
+    const it = lvDocCurrent();
+    const date = lvParse(lvDocState.date) || lvDocDefaultDate(it);
+    const opts = lvDocList.map(x => `<option value="${x.key}"${x.key === it.key ? ' selected' : ''}>${lvEsc(x.title)} · ${x.stage === 1 ? '1차 (날짜를 알려 달라는 서면)' : '2차 (회사가 날짜를 정하는 서면)'}</option>`).join('');
+    let info;
+    if (it.stage === 1) {
+        info = `<p class="lv-small">직원 답변 기한: <b>${lvDate(lvReplyDue(date))}</b>까지 (받은 날부터 10일)</p>`;
+        if (date < it.from || date > it.to) info += `<p class="lv-small lv-warn">법에서 정한 기간(${lvDate(it.from)} ~ ${lvMD(it.to)}) 밖이에요.</p>`;
+    } else {
+        info = `<p class="lv-small">직원이 답하지 않았을 때 보내요. ${lvDate(it.deadline)}까지 보내야 해요.</p>`;
+        if (date > it.deadline) info += `<p class="lv-small lv-warn">${lvDate(it.deadline)}이 지났어요.</p>`;
+    }
+    return `<p class="lv-doc-title">서면 받기</p>
+        <label class="xp-label" for="lvDocSel">어떤 서면</label>
+        <select id="lvDocSel" class="xp-input" onchange="lvDocSet('sel', this.value)">${opts}</select>
+        <div class="lv-doc-grid">
+            <div><label class="xp-label" for="lvDocName">직원 이름</label><input type="text" id="lvDocName" class="xp-input" value="${lvEsc(lvDocState.name)}" oninput="lvDocState.name=this.value"></div>
+            <div><label class="xp-label" for="lvDocCompany">회사 이름</label><input type="text" id="lvDocCompany" class="xp-input" value="${lvEsc(lvDocState.company)}" oninput="lvDocState.company=this.value"></div>
+            <div><label class="xp-label" for="lvDocUsed">이미 쓴 연차</label><input type="text" inputmode="decimal" id="lvDocUsed" class="xp-input" placeholder="일" value="${lvEsc(lvDocState.used)}" oninput="lvDocState.used=this.value"></div>
+            <div><label class="xp-label" for="lvDocDate">보내는 날짜</label><input type="date" id="lvDocDate" class="xp-input" value="${lvFmt(date)}" onchange="lvDocSet('date', this.value)"></div>
+        </div>
+        ${info}
+        <p class="lv-small">비워 둔 칸은 빈 줄로 나와요. 출력해서 손으로 적어도 돼요.</p>
+        <div class="lv-doc-btns">
+            <button type="button" class="lv-doc-btn" onclick="lvDocPdf()">PDF 받기</button>
+            <button type="button" class="lv-doc-btn" onclick="lvDocWord()">워드 받기</button>
+        </div>
+        <p class="lv-small">워드 파일은 한글(HWP) 프로그램에서도 열려요.</p>`;
+}
+
+function lvDocSet(k, v) {
+    lvDocState[k] = v;
+    if (k === 'sel') lvDocState.date = '';
+    const box = document.getElementById('lvDocBox');
+    if (box) box.innerHTML = lvDocInner();
+}
+
+// 서면 내용을 한 가지 모양(블록 목록)으로 만들고, 이걸 PDF용 HTML과 워드 파일 양쪽으로 그림
+function lvDocModel() {
+    const it = lvDocCurrent();
+    const date = lvParse(lvDocState.date) || lvDocDefaultDate(it);
+    const name = lvDocState.name.trim();
+    const company = lvDocState.company.trim();
+    const usedRaw = lvDocState.used.replace(/[^0-9.]/g, '');
+    const used = usedRaw === '' ? null : Number(usedRaw);
+    const B = n => ({ blank: n });
+    const days = lvNum(it.days);
+    const left = used === null || isNaN(used) ? null : Math.max(0, it.days - used);
+    const info = [
+        [{ th: '성명' }, { r: name ? [name] : [] }, { th: '입사일' }, { r: [lvDate(lvDocHire)] }],
+        [{ th: '생긴 연차' }, { r: [`${days}일`] }, { th: '이미 쓴 연차' }, { r: used === null || isNaN(used) ? [B(4), '일'] : [`${lvNum(used)}일`] }],
+        [{ th: '남은 연차' }, { r: left === null ? [B(4), '일'] : [{ t: `${lvNum(left)}일`, b: true }] }, { th: '사용 기한' }, { r: [{ t: `${lvDate(it.expire)}까지`, b: true }] }]
+    ];
+    const sign = [
+        { k: 'right', r: [`알린 날짜: ${lvDate(date)}`] },
+        { k: 'right', r: company ? [`회사: ${company}`, '   (인)'] : ['회사: ', B(12), '   (인)'] },
+        { k: 'gap' },
+        { k: 'box', r: ['위 안내를 받았습니다.   받은 날짜: ', B(10), '   성명: ', B(8), ' (서명)'] }
+    ];
+    const rows = n => {
+        const r = [[{ th: '순번' }, { th: '사용할 날짜 (기간으로 적어도 돼요)' }, { th: '일수' }]];
+        for (let i = 1; i <= n; i++) r.push([{ r: [String(i)], c: true }, { r: [] }, { r: [] }]);
+        return { k: 'table', w: [12, 68, 20], rows: r };
+    };
+    if (it.stage === 1) {
+        const due = lvReplyDue(date);
+        return {
+            file: `연차 사용촉진 1차 안내${name ? '_' + name : ''}`,
+            blocks: [
+                { k: 'title', t: '연차휴가 사용 촉진 안내 (1차)' },
+                { k: 'sub', t: '근로기준법 제61조에 따른 안내입니다.' },
+                { k: 'table', w: [18, 32, 18, 32], rows: info },
+                { k: 'p', r: ['1. 위와 같이 아직 사용하지 않은 연차휴가가 있습니다. 사용할 날짜를 정해 아래 회신란에 적어 ', { t: `${lvDate(due)}까지`, b: true }, ' 회사에 제출해 주세요.'] },
+                { k: 'p', r: [`2. 이 날까지 사용할 날짜를 알려 주지 않으면, 회사가 사용할 날짜를 정해 ${lvDate(it.deadline)}까지 서면으로 알려 드립니다.`] },
+                { k: 'p', r: [`3. 사용 기한(${lvDate(it.expire)})까지 사용하지 않은 연차휴가는 소멸되며, 근로기준법 제61조에 따라 연차수당이 지급되지 않습니다.`] },
+                ...sign,
+                { k: 'cut', t: '✂  아래를 적어서 회사에 제출해 주세요' },
+                { k: 'h2', t: '연차휴가 사용 날짜 회신' },
+                { k: 'p', r: ['회신 기한: ', { t: `${lvDate(due)}까지`, b: true }, '      성명: ', name ? name : B(8)] },
+                rows(6),
+                { k: 'right', r: ['제출한 날짜: ', B(10), '   성명: ', B(8), ' (서명)'] }
+            ]
+        };
+    }
+    return {
+        file: `연차 사용촉진 2차 안내${name ? '_' + name : ''}`,
+        blocks: [
+            { k: 'title', t: '연차휴가 사용 날짜 지정 안내 (2차)' },
+            { k: 'sub', t: '근로기준법 제61조에 따른 안내입니다.' },
+            { k: 'table', w: [18, 32, 18, 32], rows: info },
+            { k: 'p', r: ['1. 연차휴가 사용 날짜를 알려 달라고 서면으로 안내했으나 회신 기한까지 알려 주지 않아, 회사가 아래와 같이 사용할 날짜를 정해 알려 드립니다.'] },
+            rows(8),
+            { k: 'p', r: [`2. 위 날짜에 연차휴가를 사용해 주세요. 사용 기한(${lvDate(it.expire)})까지 사용하지 않은 연차휴가는 소멸되며, 근로기준법 제61조에 따라 연차수당이 지급되지 않습니다.`] },
+            ...sign
+        ]
+    };
+}
+
+// ----- PDF용 HTML -----
+function lvDocRunsHtml(runs) {
+    const t = v => lvEsc(v).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length));  // 띄어 쓴 칸 간격 유지
+    return runs.map(x => typeof x === 'string' ? t(x)
+        : x.blank ? `<span class="ln-blank" style="width:${x.blank * 0.62}em"></span>`
+        : x.b ? `<b>${t(x.t)}</b>` : t(x.t)).join('');
+}
+function lvDocHtml(m) {
+    return '<div class="ln-doc">' + m.blocks.map(b => {
+        if (b.k === 'title') return `<h1>${lvEsc(b.t)}</h1>`;
+        if (b.k === 'sub') return `<p class="ln-sub">${lvEsc(b.t)}</p>`;
+        if (b.k === 'h2') return `<h2>${lvEsc(b.t)}</h2>`;
+        if (b.k === 'p') return `<p>${lvDocRunsHtml(b.r)}</p>`;
+        if (b.k === 'right') return `<p class="ln-right">${lvDocRunsHtml(b.r)}</p>`;
+        if (b.k === 'box') return `<p class="ln-box">${lvDocRunsHtml(b.r)}</p>`;
+        if (b.k === 'gap') return '<div class="ln-gap"></div>';
+        if (b.k === 'cut') return `<p class="ln-cut">${lvEsc(b.t)}</p>`;
+        if (b.k === 'table') {
+            const cols = b.w.map(w => `<col style="width:${w}%">`).join('');
+            return `<table class="ln-table"><colgroup>${cols}</colgroup>` + b.rows.map(r => '<tr>' + r.map(c =>
+                c.th !== undefined ? `<th>${lvEsc(c.th)}</th>` : `<td${c.c ? ' class="ln-c"' : ''}>${lvDocRunsHtml(c.r)}</td>`).join('') + '</tr>').join('') + '</table>';
+        }
+        return '';
+    }).join('') + '</div>';
+}
+
+function lvDocPdf() {
+    const m = lvDocModel();
+    document.getElementById('printArea').innerHTML = lvDocHtml(m);
+    pdfDnWorkers = [];
+    lastPdfRender = null;
+    showPdfPreview(m.file);
+    document.getElementById('pdfDnToggleRow').style.display = 'none';
+}
+
+// ----- 워드(.docx) — 외부 라이브러리 없이 직접 만듦 (압축 안 한 zip) -----
+function lvXml(v) { return String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function lvDocRunsXml(runs, base) {
+    base = base || '';
+    return runs.map(x => {
+        if (typeof x === 'string') x = { t: x };
+        if (x.blank) return `<w:r><w:rPr>${base}<w:u w:val="single"/></w:rPr><w:t xml:space="preserve">${' '.repeat(x.blank * 2)}</w:t></w:r>`;
+        return `<w:r><w:rPr>${base}${x.b ? '<w:b/>' : ''}</w:rPr><w:t xml:space="preserve">${lvXml(x.t)}</w:t></w:r>`;
+    }).join('');
+}
+function lvDocXml(m) {
+    const W = 9638; // A4 폭 − 여백 2cm×2 (twip)
+    const para = (runs, ppr, rpr) => `<w:p><w:pPr>${ppr || ''}</w:pPr>${lvDocRunsXml(runs, rpr)}</w:p>`;
+    const body = m.blocks.map(b => {
+        if (b.k === 'title') return para([{ t: b.t, b: true }], '<w:jc w:val="center"/><w:spacing w:after="60"/>', '<w:sz w:val="36"/>');
+        if (b.k === 'sub') return para([b.t], '<w:jc w:val="center"/><w:spacing w:after="240"/>', '<w:color w:val="666666"/><w:sz w:val="18"/>');
+        if (b.k === 'h2') return para([{ t: b.t, b: true }], '<w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/>', '<w:sz w:val="28"/>');
+        if (b.k === 'p') return para(b.r, '<w:spacing w:before="120" w:after="60"/>');
+        if (b.k === 'right') return para(b.r, '<w:jc w:val="right"/><w:spacing w:before="80"/>');
+        if (b.k === 'box') return para(b.r, '<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="999999"/><w:left w:val="single" w:sz="4" w:space="4" w:color="999999"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="999999"/><w:right w:val="single" w:sz="4" w:space="4" w:color="999999"/></w:pBdr><w:spacing w:before="120"/>', '<w:sz w:val="19"/>');
+        if (b.k === 'gap') return '<w:p/>';
+        if (b.k === 'cut') return para([b.t], '<w:pBdr><w:top w:val="dashed" w:sz="6" w:space="6" w:color="888888"/></w:pBdr><w:jc w:val="center"/><w:spacing w:before="360" w:after="120"/>', '<w:color w:val="666666"/><w:sz w:val="18"/>');
+        if (b.k === 'table') {
+            const ws = b.w.map(w => Math.round(W * w / 100));
+            const bd = s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="555555"/>`;
+            let x = `<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(bd).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
+            b.rows.forEach(r => {
+                x += '<w:tr><w:trPr><w:trHeight w:val="480"/></w:trPr>';
+                r.forEach((c, i) => {
+                    const th = c.th !== undefined;
+                    x += `<w:tc><w:tcPr><w:tcW w:w="${ws[i]}" w:type="dxa"/>${th ? '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' : ''}<w:vAlign w:val="center"/></w:tcPr>` +
+                        para(th ? [{ t: c.th, b: true }] : c.r, (th || c.c) ? '<w:jc w:val="center"/><w:spacing w:after="0"/>' : '<w:spacing w:after="0"/>') + '</w:tc>';
+                });
+                x += '</w:tr>';
+            });
+            return x + '</w:tbl>';
+        }
+        return '';
+    }).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+}
+
+const LV_CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function lvCrc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = LV_CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function lvZip(files) {
+    const enc = new TextEncoder();
+    const now = new Date();
+    const dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const tm = (now.getHours() << 11) | (now.getMinutes() << 5);
+    const parts = [], central = [];
+    let offset = 0;
+    files.forEach(f => {
+        const name = enc.encode(f.name), data = enc.encode(f.text), crc = lvCrc32(data);
+        const h = new DataView(new ArrayBuffer(30));
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+        h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true);
+        h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+        parts.push(new Uint8Array(h.buffer), name, data);
+        const c = new DataView(new ArrayBuffer(46));
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+        c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+        c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+        central.push(new Uint8Array(c.buffer), name);
+        offset += 30 + name.length + data.length;
+    });
+    const cdSize = central.reduce((x, u) => x + u.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+function lvDocxBlob(m) {
+    const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>';
+    const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+    const drels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="맑은 고딕" w:hAnsi="맑은 고딕" w:eastAsia="맑은 고딕" w:cs="맑은 고딕"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
+    return lvZip([
+        { name: '[Content_Types].xml', text: ct },
+        { name: '_rels/.rels', text: rels },
+        { name: 'word/_rels/document.xml.rels', text: drels },
+        { name: 'word/styles.xml', text: styles },
+        { name: 'word/document.xml', text: lvDocXml(m) }
+    ]);
+}
+
+// 휴대폰은 공유 창(파일에 저장·카톡 등), PC는 바로 내려받기 — PDF 저장과 같은 방식
+function lvDocWord() {
+    const m = lvDocModel();
+    const file = new File([lvDocxBlob(m)], `${m.file}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: m.file }).catch(() => {});
+        return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+}

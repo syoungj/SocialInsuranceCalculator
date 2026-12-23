@@ -6757,3 +6757,107 @@ details.lv-more[open] {
     margin-top: 2px;
     color: var(--text-2);
 }
+
+/* 연차 사용촉진 서면 받기 (2026-12-23) */
+.lv-doc {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid var(--border, #e5e5e5);
+    border-radius: 12px;
+    background: #fafafa;
+}
+.lv-doc-title {
+    margin: 0 0 8px;
+    font-weight: 700;
+    font-size: 16px;
+}
+.lv-doc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10px;
+}
+.lv-doc-grid .xp-input { width: 100%; box-sizing: border-box; }
+.lv-doc .lv-small { margin: 6px 0 0; }
+.lv-doc-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+.lv-doc-btn {
+    flex: 1;
+    height: 44px;
+    border: 1px solid var(--primary, #5b4bd5);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--primary, #5b4bd5);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 서면 본문 (PDF 미리보기·PDF 파일) — A4 한 장 */
+.ln-doc {
+    color: #111;
+    font-size: 14px;
+    line-height: 1.6;
+}
+.ln-doc h1 {
+    margin: 0 0 4px;
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: 1px;
+}
+.ln-doc h2 {
+    margin: 6px 0 10px;
+    text-align: center;
+    font-size: 18px;
+}
+.ln-doc p { margin: 10px 0 4px; }
+.ln-doc .ln-sub {
+    margin: 0 0 18px;
+    text-align: center;
+    color: #666;
+    font-size: 12px;
+}
+.ln-doc .ln-right { text-align: right; margin: 6px 0 0; }
+.ln-doc .ln-box {
+    margin-top: 12px;
+    padding: 8px 10px;
+    border: 1px solid #999;
+    font-size: 13px;
+}
+.ln-doc .ln-gap { height: 4px; }
+.ln-doc .ln-cut {
+    margin: 26px 0 8px;
+    padding-top: 8px;
+    border-top: 1.5px dashed #888;
+    text-align: center;
+    color: #666;
+    font-size: 12px;
+}
+.ln-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 8px 0;
+}
+.ln-table th,
+.ln-table td {
+    border: 1px solid #555;
+    height: 32px;
+    padding: 2px 8px;
+    font-size: 14px;
+    vertical-align: middle;
+}
+.ln-table th {
+    background: #f2f2f2;
+    font-weight: 700;
+    text-align: center;
+}
+.ln-table .ln-c { text-align: center; }
+.ln-blank {
+    display: inline-block;
+    border-bottom: 1px solid #333;
+    height: 1em;
+    vertical-align: -2px;
+}
