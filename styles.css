@@ -6724,3 +6724,36 @@ details.lv-more[open] {
         font-size: 14px;
     }
 }
+
+/* 연차 사용촉진: 회사가 할 일 ①②③ (2026-12-23) */
+.lv-promo-head span {
+    font-weight: 500;
+    color: var(--text-sub);
+}
+
+.lv-steps {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lv-steps li {
+    margin: 0 0 10px;
+    padding-left: 1.4em;
+    text-indent: -1.4em;
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: keep-all;
+}
+
+.lv-steps li > span {
+    display: inline-block;
+    text-indent: 0;
+}
+
+.lv-step-sub {
+    display: block;
+    text-indent: 0;
+    margin-top: 2px;
+    color: var(--text-2);
+}

@@ -173,27 +173,28 @@ function lvReset() {
 // 1년 이상분: 기한 끝나기 6개월 전부터 10일 안에 1차 촉구, 2개월 전까지 2차 지정
 // 1년 미만분: 3개월 전부터 10일 안에 1차, 1개월 전까지 2차 / 1차 뒤에 생긴 것은 1개월 전부터 5일 안에 1차, 10일 전까지 2차
 function lvPromoHtml(group) {
+    // 2026-12-23 문구: 법 용어(촉구·시기 지정, "1차 촉구 뒤에 생긴 2일") 대신 회사가 할 일을 순서대로, 연차가 생긴 실제 날짜로
     const e = group[0].expire;
     const e1 = lvAddDays(e, 1);
-    const line = (one, oneEnd, two) =>
-        `<p><b>1차</b> ${lvDate(one)} ~ ${lvMD(oneEnd)}<br><span>남은 연차 일수를 알리고, 쓸 날짜를 정해 달라고 서면으로 촉구</span></p>` +
-        `<p><b>2차</b> ${lvDate(two)}까지<br><span>10일 안에 답이 없으면, 쓸 날짜를 회사가 정해 서면으로 알림</span></p>`;
+    const one = (from, to) => `<li><b>①</b> <b>${lvDate(from)} ~ ${lvMD(to)}</b> 사이에<br><span>"남은 연차가 며칠이니, 언제 쓸지 알려 달라"고 서면으로 알려요.</span></li>`;
+    const two = until => `<li><b>②</b> 직원이 10일 안에 답하지 않으면, <b>${lvDate(until)}</b>까지<br><span>회사가 쓸 날짜를 정해서 서면으로 알려요.</span></li>`;
     if (group[0].kind === 'month') {
         const s1 = lvSubMonths(e1, 3);
-        const later = group.filter(b => b.arise > s1).length;
-        let h = `<div class="lv-promo-item"><p class="lv-promo-head">1년 미만분 (${lvDate(e)}까지 쓰는 연차)</p>` +
-            line(s1, lvAddDays(s1, 9), lvAddDays(lvSubMonths(e1, 1), -1));
-        if (later) {
+        const later = group.filter(b => b.arise > s1);
+        let h = `<div class="lv-promo-item"><p class="lv-promo-head">입사 첫해 연차 <span>(${lvDate(e)}까지 써야 하는 연차)</span></p><ol class="lv-steps">` +
+            one(s1, lvAddDays(s1, 9)) + two(lvAddDays(lvSubMonths(e1, 1), -1));
+        if (later.length) {
             const s2 = lvSubMonths(e1, 1);
-            h += `<p class="lv-promo-sub">1차 촉구 뒤에 생긴 ${later}일은 따로</p>` +
-                line(s2, lvAddDays(s2, 4), lvAddDays(e, -10));
+            h += `<li><b>③</b> ${later.map(b => lvMD(b.arise)).join(', ')}에 생긴 연차 ${later.length}일은 ①을 보낸 뒤에 생겨서 한 번 더 알려야 해요.` +
+                `<span class="lv-step-sub">· <b>${lvDate(s2)} ~ ${lvMD(lvAddDays(s2, 4))}</b> 사이에: ①과 같은 내용</span>` +
+                `<span class="lv-step-sub">· 직원이 답하지 않으면 <b>${lvDate(lvAddDays(e, -10))}</b>까지: ②와 같은 내용</span></li>`;
         }
-        return h + '</div>';
+        return h + '</ol></div>';
     }
-    const s = lvSubMonths(e1, 6);
+    const st = lvSubMonths(e1, 6);
     const amt = group.reduce((x, b) => x + b.amt, 0);
-    return `<div class="lv-promo-item"><p class="lv-promo-head">${lvNum(amt)}일 (${lvDate(e)}까지 쓰는 연차)</p>` +
-        line(s, lvAddDays(s, 9), lvAddDays(lvSubMonths(e1, 2), -1)) + '</div>';
+    return `<div class="lv-promo-item"><p class="lv-promo-head">연차 ${lvNum(amt)}일 <span>(${lvDate(e)}까지 써야 하는 연차)</span></p><ol class="lv-steps">` +
+        one(st, lvAddDays(st, 9)) + two(lvAddDays(lvSubMonths(e1, 2), -1)) + '</ol></div>';
 }
 
 function lvCalc() {
@@ -267,7 +268,7 @@ function lvCalc() {
     }
     if (groups.length) {
         html += `<details class="lv-more"><summary>수당을 안 주려면 (연차 사용촉진)</summary>
-            <p class="lv-small">아래 날짜에 두 번 서면으로 알리면, 그래도 안 쓴 연차는 수당을 주지 않아도 돼요.</p>
+            <p class="lv-small">직원이 연차를 다 쓸 수 있도록, 회사가 아래 날짜에 서면으로 알려 주세요.<br>이렇게 알렸는데도 쓰지 않은 연차는 수당을 주지 않아도 돼요.</p>
             ${groups.map(lvPromoHtml).join('')}</details>`;
     }
 
