@@ -236,7 +236,7 @@
                 <button type="button" onclick="goToExpert('foreigner')"><span>외국인</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('insurance')"><span>보험별</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
                 <button type="button" onclick="goToExpert('report')"><span>신고 요청</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
-                <button type="button" class="mm-labor" onclick="goToLabor()"><span>노무 계산</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+                <button type="button" class="mm-labor" onclick="goToLabor()"><span>연차 계산</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
             </div>
         </nav>
 
@@ -774,7 +774,7 @@
         </div>
     </div>
 
-    <!-- 노무 계산 (2026-12-22): 4대보험과 다른 계산 모음. 지금은 연차 계산 하나 (labor.js).
+    <!-- 연차 계산 (2026-12-22, labor.js). 첫 화면 [연차 계산]에서 바로 들어옴 (12-23 "노무 계산" 목록 없앰, 목록 덩어리는 안 쓰지만 남겨 둠).
          나중에 따로 떼려면 이 덩어리와 labor.js, styles.css의 "노무 계산" 부분만 옮기면 됨 -->
     <div id="stepLabor" class="step" data-view="list">
         <div class="main-hero xp-hero">
@@ -854,6 +854,6 @@
     <div id="printArea" class="print-only"></div>
 
     <script src="script.js?v=20261222e"></script>
-    <script src="labor.js?v=20261222d"></script>
+    <script src="labor.js?v=20261223a"></script>
 </body>
 </html>

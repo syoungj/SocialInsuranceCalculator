@@ -125,9 +125,10 @@ function lvToday() {
 function lvMD(t) { const [, m, d] = lvYMD(t); return `${m}월 ${d}일`; }
 function lvDate(t) { const [y, m, d] = lvYMD(t); return `${y}년 ${m}월 ${d}일`; }
 
+// 첫 화면 [연차 계산] → 목록 없이 바로 연차 계산 (2026-12-23 "노무 계산" 묶음 없앰)
 function goToLabor() {
     showStep('stepLabor');
-    lvShowList();
+    lvOpen('leave');
 }
 
 function lvShowList() {
@@ -142,7 +143,7 @@ function lvOpen(key) {
     document.getElementById('stepLabor').dataset.view = key;
     document.getElementById('lvTitle').textContent = '연차 계산';
     document.getElementById('lvSub').textContent = '입사일을 넣으면 지금 연차가 몇 개인지, 언제까지 써야 하는지 알려 줘요.';
-    document.getElementById('lvBackText').textContent = '노무 계산';
+    document.getElementById('lvBackText').textContent = '처음 화면';
     const sel = document.getElementById('lvFs');
     if (!sel.options.length) {
         for (let m = 1; m <= 12; m++) sel.add(new Option(`${m}월 1일`, String(m)));
@@ -155,8 +156,7 @@ function lvOpen(key) {
 }
 
 function lvBack() {
-    if (document.getElementById('stepLabor').dataset.view !== 'list') lvShowList();
-    else showStep('step2');
+    showStep('step2');
 }
 
 function lvReset() {
