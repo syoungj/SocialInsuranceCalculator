@@ -176,7 +176,7 @@ function lvPromoHtml(group) {
     // 2026-12-23 문구: 법 용어(촉구·시기 지정, "1차 촉구 뒤에 생긴 2일") 대신 회사가 할 일을 순서대로, 연차가 생긴 실제 날짜로
     const e = group[0].expire;
     const e1 = lvAddDays(e, 1);
-    const one = (from, to) => `<li><b>①</b> <b>${lvDate(from)} ~ ${lvMD(to)}</b> 사이에<br><span>"남은 연차가 며칠이니, 언제 쓸지 알려 달라"고 서면으로 알려요.</span></li>`;
+    const one = (from, to) => `<li><b>①</b> <b>${lvDate(from)} ~ ${lvMD(to)}</b> 사이에<br><span>"남은 연차가 며칠이니, 언제 쓸지 알려 달라"고 1차로 서면으로 알려요.</span></li>`;
     const two = until => `<li><b>②</b> 직원이 10일 안에 답하지 않으면, <b>${lvDate(until)}</b>까지<br><span>회사가 쓸 날짜를 정해서 2차로 서면으로 알려요.</span></li>`;
     if (group[0].kind === 'month') {
         const s1 = lvSubMonths(e1, 3);
