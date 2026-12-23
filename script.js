@@ -3907,3 +3907,18 @@ function rpClearAll(keepType) {
     rpMsg('', '');
     rpRefresh();
 }
+
+// 공지 한 줄: 닫으면 그 공지(data-id)는 이 브라우저에서 다시 안 보임
+function closeNotice() {
+    const bar = document.getElementById('noticeBar');
+    if (!bar) return;
+    try { localStorage.setItem('noticeClosed', bar.dataset.id); } catch (e) {}
+    bar.hidden = true;
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.getElementById('noticeBar');
+    if (!bar) return;
+    let closed = '';
+    try { closed = localStorage.getItem('noticeClosed') || ''; } catch (e) {}
+    bar.hidden = closed === bar.dataset.id;
+});

@@ -6861,3 +6861,34 @@ details.lv-more[open] {
     height: 1em;
     vertical-align: -2px;
 }
+
+/* 첫 화면 공지 한 줄 (2026-12-23) */
+.notice-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff7d6;
+    color: #4a3b00;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.notice-bar[hidden] { display: none; }
+.notice-bar p { flex: 1; margin: 0; }
+.notice-bar b { margin-right: 4px; }
+.notice-date { color: #8a7a3a; font-size: 12px; white-space: nowrap; }
+.notice-close {
+    flex: none;
+    border: 0;
+    background: none;
+    color: #8a7a3a;
+    font-size: 15px;
+    line-height: 1.5;
+    padding: 0 2px;
+    cursor: pointer;
+}
+@media (min-width: 900px) {
+    .notice-bar { margin-top: 16px; }
+}

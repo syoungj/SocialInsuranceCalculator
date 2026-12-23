@@ -10,7 +10,7 @@
     <!-- 아이폰은 아이콘을 주소별로 오래 기억함: 그림을 바꿀 땐 파일 이름 끝 숫자를 올릴 것 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-2.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261223c">
+    <link rel="stylesheet" href="styles.css?v=20261223e">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -43,6 +43,11 @@
          사업주 몫(직원 채용?)을 같은 급여로 바로 오가며 봄. 나이·산재·두루누리는 결과 안에서 고름.
          PC에서는 왼쪽 입력, 오른쪽 결과로 나란히 보임 -->
     <div id="step2" class="step active" data-mode="worker">
+        <!-- 공지: 새 공지를 올릴 땐 data-id를 바꾸면 닫았던 사람에게도 다시 보임 -->
+        <div class="notice-bar" id="noticeBar" data-id="20261223" hidden>
+            <p><b>공지</b> 연차 계산(회계연도 기준)의 연차 개수 계산을 수정했어요. <span class="notice-date">2026.12.23</span></p>
+            <button type="button" class="notice-close" aria-label="공지 닫기" onclick="closeNotice()">✕</button>
+        </div>
         <!-- 첫 화면은 머리줄 없이 제목 줄 오른쪽에 상담 단추 (다른 화면은 이전·초기화 때문에 머리줄 그대로) -->
         <div class="main-hero">
             <div class="main-hero-top">
@@ -853,7 +858,7 @@
 
     <div id="printArea" class="print-only"></div>
 
-    <script src="script.js?v=20261222e"></script>
+    <script src="script.js?v=20261223a"></script>
     <script src="labor.js?v=20261223f"></script>
 </body>
 </html>
