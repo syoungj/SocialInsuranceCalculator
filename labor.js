@@ -91,7 +91,7 @@ function lvBuckets(hire, basis, fsMonth, until) {
                 b.label = '입사한 회계연도 비례분';
                 b.formula = `15 × ${worked} ÷ ${fyDays}`;
             } else {
-                b.amt = lvAnnual(startIsFs ? k : k - 1);
+                b.amt = lvAnnual(k);   // 입사한 해도 1년으로 셈 (2026-12-23 사용자 확정: 3월 입사 → 2029.1.1에 16일)
                 b.label = fsMonth === 1 ? `${lvYMD(fk)[0]}년분` : `${lvYMD(fk)[0]}년 ${fsMonth}월~ 회계연도분`;
             }
             list.push(b);
