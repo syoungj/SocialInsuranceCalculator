@@ -211,34 +211,41 @@ const LV_GUIDE = [
     '※ 법에서 출근한 것으로 보는 휴가·휴직(출산전후휴가, 육아휴직, 업무상 재해로 쉰 기간 등)은 결근이 아닙니다.'
 ];
 
-// 남은 기간 막대 — 기한이 여러 개면 가장 먼저 끝나는 연차 기준 (2026-12-24 사용자: 무난한 걸로 일단)
+// 남은 기간 막대 — 기한이 여러 개면 연차 묶음마다 막대를 하나씩, 색을 달리해서 (2026-12-24 사용자)
 // 시작: 그 연차가 생긴 날(입사 첫해 연차는 입사일), 끝: 쓸 수 있는 마지막 날
+const LV_BAR_COLORS = ['#3a5bd9', '#139e86', '#8a55d0'];
 function lvBarHtml(list, h, at, hire) {
-    const exp = h.parts[0].exp;
-    const group = list.filter(b => b.expire === exp && b.arise <= at);
-    const start = group.some(b => b.kind === 'month') ? hire : Math.min(...group.map(b => b.arise));
-    const span = exp - start;
-    const pos = span > 0 ? Math.min(1, Math.max(0, (at - start) / span)) : 1;
-    const left = lvDiffDays(at, exp);
-    const pct = (pos * 100).toFixed(2);
-    const right = left > 0 ? `<b>${left}일</b> 남았어요` : '마지막 날이에요';
     const label = at === lvParse(lvToday()) ? '오늘' : '기준 날짜';
-    // 왼쪽 끝 가까이면 글자를 막대 왼쪽에 맞춤 (오른쪽 글자와 겹치는 건 그린 뒤 lvFixBarLabel이 봄)
-    const labelCls = pos < 0.06 ? ' lv2-at-edge' : '';
-    return `<div class="lv2-bar" role="img" aria-label="${left > 0 ? `${left}일 남음` : '마지막 날'}">
+    return h.parts.map((part, i) => {
+        const exp = part.exp;
+        const group = list.filter(b => b.expire === exp && b.arise <= at);
+        const start = group.some(b => b.kind === 'month') ? hire : Math.min(...group.map(b => b.arise));
+        const span = exp - start;
+        const pos = span > 0 ? Math.min(1, Math.max(0, (at - start) / span)) : 1;
+        const left = lvDiffDays(at, exp);
+        const pct = (pos * 100).toFixed(2);
+        const color = LV_BAR_COLORS[i % LV_BAR_COLORS.length];
+        const many = h.parts.length > 1;
+        const right = (many ? `${lvNum(part.amt)}일 · ` : '') + (left > 0 ? `<b>${left}일</b> 남았어요` : '마지막 날이에요');
+        // 왼쪽 끝 가까이면 글자를 막대 왼쪽에 맞춤 (오른쪽 글자와 겹치는 건 그린 뒤 lvFixBarLabel이 봄)
+        const labelCls = pos < 0.06 ? ' lv2-at-edge' : '';
+        const aria = (many ? `${lvNum(part.amt)}일, ` : '') + (left > 0 ? `${left}일 남음` : '마지막 날');
+        return `<div class="lv2-bar" role="img" aria-label="${aria}" style="--bar:${color}">
         <div class="lv2-track"><div class="lv2-past" style="width:${pct}%"></div><div class="lv2-dot-area"><span class="lv2-dot" style="left:${pct}%"></span></div></div>
         <div class="lv2-labels"><span class="lv2-at${labelCls}" style="--p:${pos.toFixed(4)}">${label}</span><span class="lv2-remain">${right}</span></div>
     </div>`;
+    }).join('');
 }
 
 // 동그라미 아래 글자가 오른쪽 "○일 남았어요"와 겹치면 글자를 왼쪽 끝에 붙임 (화면 폭마다 달라서 그린 뒤에 잼)
 function lvFixBarLabel() {
-    const at = document.querySelector('#lvResult .lv2-at');
-    const rm = document.querySelector('#lvResult .lv2-remain');
-    if (!at || !rm) return;
-    at.classList.remove('lv2-at-start');
-    const a = at.getBoundingClientRect(), r = rm.getBoundingClientRect();
-    if (a.right + 8 > r.left) at.classList.add('lv2-at-start');
+    document.querySelectorAll('#lvResult .lv2-labels').forEach(row => {
+        const at = row.querySelector('.lv2-at'), rm = row.querySelector('.lv2-remain');
+        if (!at || !rm) return;
+        at.classList.remove('lv2-at-start');
+        const a = at.getBoundingClientRect(), r = rm.getBoundingClientRect();
+        if (a.right + 8 > r.left) at.classList.add('lv2-at-start');
+    });
 }
 window.addEventListener('resize', lvFixBarLabel);
 
@@ -283,7 +290,7 @@ function lvCalc() {
         } else if (h.parts.length === 1) {
             r += `<p class="lv2-when"><b>${lvDate(h.parts[0].exp)}</b>까지 쓰면 돼요.</p>`;
         } else {
-            r += h.parts.map(p => `<p class="lv2-when">${lvNum(p.amt)}일은 <b>${lvDate(p.exp)}</b>까지 써야 해요.</p>`).join('');
+            r += h.parts.map((p, i) => `<p class="lv2-when"><b style="color:${LV_BAR_COLORS[i % LV_BAR_COLORS.length]}">${lvNum(p.amt)}일</b>은 <b>${lvDate(p.exp)}</b>까지 써야 해요.</p>`).join('');
         }
         if (at < anniv1) r += `<p class="lv2-sub">입사 첫해에는 매달 ${hireDay}일에 1일씩 늘어요 (최대 11일).</p>`;
         if (h.total) r += lvBarHtml(list, h, at, hire);
@@ -300,10 +307,10 @@ function lvCalc() {
         }
         if (h.total) {
             // 수당이 생기는 날부터 3년 안 (임금채권 소멸시효) — 2026-12-22 사용자 지정 문구
-            const lines = h.parts.map(p => {
+            const lines = h.parts.map((p, i) => {
                 const from = lvAddDays(p.exp, 1);
                 const to = lvAddDays(lvAddMonths(from, 36), -1);
-                return (h.parts.length > 1 ? `${lvNum(p.amt)}일은 ` : '') + `<b>${lvDate(from)}</b>에서 <b>${lvDate(to)}</b> 사이에`;
+                return (h.parts.length > 1 ? `<b style="color:${LV_BAR_COLORS[i % LV_BAR_COLORS.length]}">${lvNum(p.amt)}일</b>은 ` : '') + `<b>${lvDate(from)}</b>에서 <b>${lvDate(to)}</b> 사이에`;
             });
             rows += row('안 쓰고 남으면', `<p>${lines.join(', ')} 연차 수당을 줘야 해요.</p>`);
         }

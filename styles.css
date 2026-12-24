@@ -6985,7 +6985,7 @@ details.lv-more[open] {
 /* 남은 기간 막대 */
 #stepLabor .lv2-bar { margin-top: 18px; }
 #stepLabor .lv2-track {
-    position: relative; height: 14px; border-radius: 7px; background: #3a5bd9;
+    position: relative; height: 14px; border-radius: 7px; background: var(--bar, #3a5bd9);
 }
 #stepLabor .lv2-past {
     position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px 0 0 7px; background: #c3cce0;
@@ -7007,7 +7007,7 @@ details.lv-more[open] {
 #stepLabor .lv2-at.lv2-at-edge { left: 0; transform: none; }
 #stepLabor .lv2-at.lv2-at-start { left: 0; transform: none; }
 #stepLabor .lv2-remain { color: #3b4860; white-space: nowrap; }
-#stepLabor .lv2-remain b { color: #3050cf; font-weight: 800; }
+#stepLabor .lv2-remain b { color: var(--bar, #3050cf); font-weight: 800; }
 
 /* 문장 두 줄 — 카드 없이 */
 #stepLabor .lv2-rows { display: grid; gap: 20px; margin-top: 40px; font-size: clamp(16px, 1.6vw, 17px); }
@@ -7041,3 +7041,6 @@ details.lv-more[open] {
     margin: 0 0 6px; padding-left: 1.25em; text-indent: -1.25em; font-size: 14px; line-height: 1.6; color: #3b4860;
 }
 #stepLabor .lv2-tr-note td { font-size: 13px; color: #3b4860; line-height: 1.6; }
+
+/* 막대가 둘 이상이면 사이 간격 */
+#stepLabor .lv2-bar + .lv2-bar { margin-top: 12px; }
