@@ -7043,4 +7043,9 @@ details.lv-more[open] {
 #stepLabor .lv2-tr-note td { font-size: 13px; color: #3b4860; line-height: 1.6; }
 
 /* 막대가 둘 이상이면 사이 간격 */
-#stepLabor .lv2-bar + .lv2-bar { margin-top: 12px; }
+/* 기한이 다른 연차 묶음 — 문장 아래 바로 그 막대 (2026-12-24) */
+#stepLabor .lv2-bar { margin-top: 12px; }
+#stepLabor .lv2-part + .lv2-part { margin-top: 18px; }
+#stepLabor .lv2-part .lv2-sub { margin-top: 0; }
+#stepLabor .lv2-sum { margin: 6px 0 0; font-size: 17px; color: #3b4860; }
+#stepLabor .lv2-sum b { font-weight: 800; }

@@ -214,27 +214,24 @@ const LV_GUIDE = [
 // 남은 기간 막대 — 기한이 여러 개면 연차 묶음마다 막대를 하나씩, 색을 달리해서 (2026-12-24 사용자)
 // 시작: 그 연차가 생긴 날(입사 첫해 연차는 입사일), 끝: 쓸 수 있는 마지막 날
 const LV_BAR_COLORS = ['#3a5bd9', '#139e86', '#8a55d0'];
-function lvBarHtml(list, h, at, hire) {
+function lvBarHtml(list, part, i, many, at, hire) {
     const label = at === lvParse(lvToday()) ? '오늘' : '기준 날짜';
-    return h.parts.map((part, i) => {
-        const exp = part.exp;
-        const group = list.filter(b => b.expire === exp && b.arise <= at);
-        const start = group.some(b => b.kind === 'month') ? hire : Math.min(...group.map(b => b.arise));
-        const span = exp - start;
-        const pos = span > 0 ? Math.min(1, Math.max(0, (at - start) / span)) : 1;
-        const left = lvDiffDays(at, exp);
-        const pct = (pos * 100).toFixed(2);
-        const color = LV_BAR_COLORS[i % LV_BAR_COLORS.length];
-        const many = h.parts.length > 1;
-        const right = (many ? `${lvNum(part.amt)}일 · ` : '') + (left > 0 ? `<b>${left}일</b> 남았어요` : '마지막 날이에요');
-        // 왼쪽 끝 가까이면 글자를 막대 왼쪽에 맞춤 (오른쪽 글자와 겹치는 건 그린 뒤 lvFixBarLabel이 봄)
-        const labelCls = pos < 0.06 ? ' lv2-at-edge' : '';
-        const aria = (many ? `${lvNum(part.amt)}일, ` : '') + (left > 0 ? `${left}일 남음` : '마지막 날');
-        return `<div class="lv2-bar" role="img" aria-label="${aria}" style="--bar:${color}">
+    const exp = part.exp;
+    const group = list.filter(b => b.expire === exp && b.arise <= at);
+    const start = group.some(b => b.kind === 'month') ? hire : Math.min(...group.map(b => b.arise));
+    const span = exp - start;
+    const pos = span > 0 ? Math.min(1, Math.max(0, (at - start) / span)) : 1;
+    const left = lvDiffDays(at, exp);
+    const pct = (pos * 100).toFixed(2);
+    const color = LV_BAR_COLORS[i % LV_BAR_COLORS.length];
+    const right = (many ? `${lvNum(part.amt)}일 · ` : '') + (left > 0 ? `<b>${left}일</b> 남았어요` : '마지막 날이에요');
+    // 왼쪽 끝 가까이면 글자를 막대 왼쪽에 맞춤 (오른쪽 글자와 겹치는 건 그린 뒤 lvFixBarLabel이 봄)
+    const labelCls = pos < 0.06 ? ' lv2-at-edge' : '';
+    const aria = (many ? `${lvNum(part.amt)}일, ` : '') + (left > 0 ? `${left}일 남음` : '마지막 날');
+    return `<div class="lv2-bar" role="img" aria-label="${aria}" style="--bar:${color}">
         <div class="lv2-track"><div class="lv2-past" style="width:${pct}%"></div><div class="lv2-dot-area"><span class="lv2-dot" style="left:${pct}%"></span></div></div>
         <div class="lv2-labels"><span class="lv2-at${labelCls}" style="--p:${pos.toFixed(4)}">${label}</span><span class="lv2-remain">${right}</span></div>
     </div>`;
-    }).join('');
 }
 
 // 동그라미 아래 글자가 오른쪽 "○일 남았어요"와 겹치면 글자를 왼쪽 끝에 붙임 (화면 폭마다 달라서 그린 뒤에 잼)
@@ -274,8 +271,8 @@ function lvCalc() {
     const cardNotes = ['※ 연차를 하나도 쓰지 않았다고 보고 계산했습니다.'];
     if (at >= hire && at < anniv1) cardNotes.push(LV_ABSENT_NOTE);
     if (fiscal) cardNotes.push('※ 입사한 해의 연차는 일한 날만큼 나눠서 소수점 첫째 자리까지 보여 줍니다. 어림(올림·반올림 등)은 사업장에서 정하시면 됩니다.');
-    const card = (num, right) => `<div class="lv2-card">
-        <div class="lv2-left"><p class="lv2-q">지금 쓸 수 있는 연차</p><p class="lv2-num">${num}<span>일</span></p></div>
+    const card = (num, right, sum = '') => `<div class="lv2-card">
+        <div class="lv2-left"><p class="lv2-q">지금 쓸 수 있는 연차</p><p class="lv2-num">${num}<span>일</span></p>${sum}</div>
         <div class="lv2-right">${right}${cardNotes.map(n => `<p class="lv2-note">${n}</p>`).join('')}</div></div>`;
     const row = (k, v) => `<div class="lv2-row"><p class="lv2-k">${k}</p><div class="lv2-v">${v}</div></div>`;
     if (at < hire) {
@@ -284,17 +281,28 @@ function lvCalc() {
         // 1. 지금 몇 개, 언제까지 (+ 남은 기간 막대)
         const h = lvHeld(list, at);
         let r = '';
+        const firstYear = `<p class="lv2-sub">입사 첫해에는 매달 ${hireDay}일에 1일씩 늘어요 (최대 11일).</p>`;
+        let firstYearShown = false;
+        const many = h.parts.length > 1;
+        const color = i => LV_BAR_COLORS[i % LV_BAR_COLORS.length];
         if (!h.total) {
             const first = list.find(b => b.arise > at);
             if (first) r += `<p class="lv2-when"><b>${lvDate(first.arise)}</b>에 첫 연차가 생겨요.</p>`;
-        } else if (h.parts.length === 1) {
-            r += `<p class="lv2-when"><b>${lvDate(h.parts[0].exp)}</b>까지 쓰면 돼요.</p>`;
         } else {
-            r += h.parts.map((p, i) => `<p class="lv2-when"><b style="color:${LV_BAR_COLORS[i % LV_BAR_COLORS.length]}">${lvNum(p.amt)}일</b>은 <b>${lvDate(p.exp)}</b>까지 써야 해요.</p>`).join('');
+            // 묶음마다: 언제까지 문장 → 그 막대 → (입사 첫해 연차면) 매달 늘어난다는 문장
+            h.parts.forEach((p, i) => {
+                r += many
+                    ? `<div class="lv2-part"><p class="lv2-when"><b style="color:${color(i)}">${lvNum(p.amt)}일</b>은 <b>${lvDate(p.exp)}</b>까지 써야 해요.</p>`
+                    : `<div class="lv2-part"><p class="lv2-when"><b>${lvDate(p.exp)}</b>까지 쓰면 돼요.</p>`;
+                r += lvBarHtml(list, p, i, many, at, hire);
+                if (at < anniv1 && list.some(b => b.kind === 'month' && b.expire === p.exp)) { r += firstYear; firstYearShown = true; }
+                r += '</div>';
+            });
         }
-        if (at < anniv1) r += `<p class="lv2-sub">입사 첫해에는 매달 ${hireDay}일에 1일씩 늘어요 (최대 11일).</p>`;
-        if (h.total) r += lvBarHtml(list, h, at, hire);
-        html += card(lvNum(h.total), r);
+        if (at < anniv1 && !firstYearShown) r += firstYear;
+        // 큰 숫자 아래: 묶음이 여럿이면 어떻게 더해졌는지 (예: 10일 + 12.2일)
+        const sum = many ? `<p class="lv2-sum">${h.parts.map((p, i) => `<b style="color:${color(i)}">${lvNum(p.amt)}일</b>`).join(' + ')}</p>` : '';
+        html += card(lvNum(h.total), r, sum);
 
         // 2. 다음 연차 / 3. 안 쓰고 남으면 — 카드 없이 문장 두 줄
         let rows = '';
