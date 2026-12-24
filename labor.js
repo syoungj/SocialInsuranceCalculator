@@ -201,6 +201,47 @@ function lvPromoHtml(group) {
         one(st, lvAddDays(st, 9)) + two(lvAddDays(lvSubMonths(e1, 2), -1)) + '</ol></div>';
 }
 
+// 결근 안내 — 결과 카드(입사 1년 전일 때만)와 연도별 첫해 줄에만 (2026-12-24 디자인 지시문)
+const LV_ABSENT_NOTE = '※ 1년 미만일 때는 한 달 개근할 때마다 1일씩 생겨요. 결근한 달이 있으면 그 달 수만큼 빼 주세요.';
+// "5명 미만·단시간 근로자라면?" 안 안내 — 나중에 손보기 쉽게 한곳에
+const LV_GUIDE = [
+    '※ 상시 근로자 5명 미만 사업장은 연차휴가 규정이 적용되지 않습니다.',
+    '※ 주 15시간 이상 단시간 근로자는 시간 비례로 계산해야 해서 아직 반영하지 않았습니다.',
+    '※ 출근율이 80% 이상일 때의 개수예요. (입사 1년 이후에 생긴 연차일 때만)',
+    '※ 법에서 출근한 것으로 보는 휴가·휴직(출산전후휴가, 육아휴직, 업무상 재해로 쉰 기간 등)은 결근이 아닙니다.'
+];
+
+// 남은 기간 막대 — 기한이 여러 개면 가장 먼저 끝나는 연차 기준 (2026-12-24 사용자: 무난한 걸로 일단)
+// 시작: 그 연차가 생긴 날(입사 첫해 연차는 입사일), 끝: 쓸 수 있는 마지막 날
+function lvBarHtml(list, h, at, hire) {
+    const exp = h.parts[0].exp;
+    const group = list.filter(b => b.expire === exp && b.arise <= at);
+    const start = group.some(b => b.kind === 'month') ? hire : Math.min(...group.map(b => b.arise));
+    const span = exp - start;
+    const pos = span > 0 ? Math.min(1, Math.max(0, (at - start) / span)) : 1;
+    const left = lvDiffDays(at, exp);
+    const pct = (pos * 100).toFixed(2);
+    const right = left > 0 ? `<b>${left}일</b> 남았어요` : '마지막 날이에요';
+    const label = at === lvParse(lvToday()) ? '오늘' : '기준 날짜';
+    // 왼쪽 끝 가까이면 글자를 막대 왼쪽에 맞춤 (오른쪽 글자와 겹치는 건 그린 뒤 lvFixBarLabel이 봄)
+    const labelCls = pos < 0.06 ? ' lv2-at-edge' : '';
+    return `<div class="lv2-bar" role="img" aria-label="${left > 0 ? `${left}일 남음` : '마지막 날'}">
+        <div class="lv2-track"><div class="lv2-past" style="width:${pct}%"></div><div class="lv2-dot-area"><span class="lv2-dot" style="left:${pct}%"></span></div></div>
+        <div class="lv2-labels"><span class="lv2-at${labelCls}" style="--p:${pos.toFixed(4)}">${label}</span><span class="lv2-remain">${right}</span></div>
+    </div>`;
+}
+
+// 동그라미 아래 글자가 오른쪽 "○일 남았어요"와 겹치면 글자를 왼쪽 끝에 붙임 (화면 폭마다 달라서 그린 뒤에 잼)
+function lvFixBarLabel() {
+    const at = document.querySelector('#lvResult .lv2-at');
+    const rm = document.querySelector('#lvResult .lv2-remain');
+    if (!at || !rm) return;
+    at.classList.remove('lv2-at-start');
+    const a = at.getBoundingClientRect(), r = rm.getBoundingClientRect();
+    if (a.right + 8 > r.left) at.classList.add('lv2-at-start');
+}
+window.addEventListener('resize', lvFixBarLabel);
+
 function lvCalc() {
     const box = document.getElementById('lvResult');
     const empty = document.getElementById('lvEmpty');
@@ -221,36 +262,42 @@ function lvCalc() {
     const hireDay = lvYMD(hire)[2];
     const anniv1 = lvAddMonths(hire, 12);
 
+    // 2026-12-24 새 디자인: 카드는 "지금 쓸 수 있는 연차" 하나만, 나머지는 배경 위에 문장으로
     let html = '';
+    const cardNotes = ['※ 연차를 하나도 쓰지 않았다고 보고 계산했습니다.'];
+    if (at >= hire && at < anniv1) cardNotes.push(LV_ABSENT_NOTE);
+    if (fiscal) cardNotes.push('※ 입사한 해의 연차는 일한 날만큼 나눠서 소수점 첫째 자리까지 보여 줍니다. 어림(올림·반올림 등)은 사업장에서 정하시면 됩니다.');
+    const card = (num, right) => `<div class="lv2-card">
+        <div class="lv2-left"><p class="lv2-q">지금 쓸 수 있는 연차</p><p class="lv2-num">${num}<span>일</span></p></div>
+        <div class="lv2-right">${right}${cardNotes.map(n => `<p class="lv2-note">${n}</p>`).join('')}</div></div>`;
+    const row = (k, v) => `<div class="lv2-row"><p class="lv2-k">${k}</p><div class="lv2-v">${v}</div></div>`;
     if (at < hire) {
-        html += `<div class="lv-answer"><p class="lv-q">지금 쓸 수 있는 연차</p><p class="lv-a">0일</p><p class="lv-s">기준 날짜가 입사일보다 앞이에요.</p></div>`;
+        html += card('0', `<p class="lv2-when">기준 날짜가 입사일보다 앞이에요.</p>`);
     } else {
-        // 1. 지금 몇 개, 언제까지
+        // 1. 지금 몇 개, 언제까지 (+ 남은 기간 막대)
         const h = lvHeld(list, at);
-        let s = '';
-        if (at < anniv1) s += `<p class="lv-s">입사 첫해에는 매달 ${hireDay}일에 1일씩 늘어요 (최대 11일).</p>`;
+        let r = '';
         if (!h.total) {
             const first = list.find(b => b.arise > at);
-            if (first) s += `<p class="lv-s">${lvDate(first.arise)}에 첫 연차가 생겨요.</p>`;
+            if (first) r += `<p class="lv2-when"><b>${lvDate(first.arise)}</b>에 첫 연차가 생겨요.</p>`;
         } else if (h.parts.length === 1) {
-            s += `<p class="lv-s"><b>${lvDate(h.parts[0].exp)}</b>까지 쓰면 돼요.</p>`;
+            r += `<p class="lv2-when"><b>${lvDate(h.parts[0].exp)}</b>까지 쓰면 돼요.</p>`;
         } else {
-            s += h.parts.map(p => `<p class="lv-s">${lvNum(p.amt)}일은 <b>${lvDate(p.exp)}</b>까지 써야 해요.</p>`).join('');
+            r += h.parts.map(p => `<p class="lv2-when">${lvNum(p.amt)}일은 <b>${lvDate(p.exp)}</b>까지 써야 해요.</p>`).join('');
         }
-        html += `<div class="lv-answer"><p class="lv-q">지금 쓸 수 있는 연차</p><p class="lv-a">${lvNum(h.total)}일</p>${s}</div>`;
+        if (at < anniv1) r += `<p class="lv2-sub">입사 첫해에는 매달 ${hireDay}일에 1일씩 늘어요 (최대 11일).</p>`;
+        if (h.total) r += lvBarHtml(list, h, at, hire);
+        html += card(lvNum(h.total), r);
 
-        // 2. 다음 연차
+        // 2. 다음 연차 / 3. 안 쓰고 남으면 — 카드 없이 문장 두 줄
+        let rows = '';
         const next = list.find(b => b.arise > at);
-        if (!next && end) {
-            html += `<div class="lv-answer"><p class="lv-q">다음 연차</p><p class="lv-s">마지막 근무일(${lvDate(end)}) 뒤라 더 생기지 않아요.</p></div>`;
-        }
+        if (!next && end) rows += row('다음 연차', `<p>마지막 근무일(${lvDate(end)}) 뒤라 더 생기지 않아요.</p>`);
         if (next) {
             const amt = next.formula ? `${(Math.round(next.amt * 10) / 10).toFixed(1)}일` : `${lvNum(next.amt)}일`;
-            html += `<div class="lv-answer"><p class="lv-q">다음 연차</p><p class="lv-s"><b>${lvDate(next.arise)}</b>에 <b>${amt}</b> 생겨요.` +
-                (next.formula ? `<br><span class="lv-small">입사한 해에 일한 날만큼 나눠서 줘요 (${next.formula})</span>` : '') + `</p></div>`;
+            rows += row('다음 연차', `<p><b>${lvDate(next.arise)}</b>에 <b>${amt}</b> 생겨요.</p>` +
+                (next.formula ? `<p class="lv-small">입사한 해에 일한 날만큼 나눠서 줘요 (${next.formula})</p>` : ''));
         }
-
-        // 3. 안 쓰고 남으면
         if (h.total) {
             // 수당이 생기는 날부터 3년 안 (임금채권 소멸시효) — 2026-12-22 사용자 지정 문구
             const lines = h.parts.map(p => {
@@ -258,9 +305,11 @@ function lvCalc() {
                 const to = lvAddDays(lvAddMonths(from, 36), -1);
                 return (h.parts.length > 1 ? `${lvNum(p.amt)}일은 ` : '') + `<b>${lvDate(from)}</b>에서 <b>${lvDate(to)}</b> 사이에`;
             });
-            html += `<div class="lv-answer"><p class="lv-q">안 쓰고 남으면</p><p class="lv-s">${lines.join(', ')} 연차 수당을 줘야 해요.</p></div>`;
+            rows += row('안 쓰고 남으면', `<p>${lines.join(', ')} 연차 수당을 줘야 해요.</p>`);
         }
+        if (rows) html += `<div class="lv2-rows">${rows}</div>`;
     }
+    html += '<div class="lv2-folds-top"></div>';
 
     // 접어 두는 것들
     const held = at >= hire ? lvHeld(list, at) : { parts: [] };
@@ -302,7 +351,8 @@ function lvCalc() {
     // 연차수당 청구기간: 사용 기한 다음 날부터 3년 (임금채권 소멸시효) — 2026-12-23 사용자 요청
     const lvDot = t => { const [y, m, d] = lvYMD(t); return `${y}.${m}.${d}`; };
     const payTerm = exp => { const f = lvAddDays(exp, 1); return `${lvDot(f)}<br>~ ${lvDot(lvAddDays(lvAddMonths(f, 36), -1))}`; };
-    if (months.length) rows += `<tr><td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td><td>${payTerm(months[0].expire)}</td></tr>`;
+    if (months.length) rows += `<tr><td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td><td>${payTerm(months[0].expire)}</td></tr>`
+    if (months.length) rows += `<tr class="lv2-tr-note"><td colspan="3">${LV_ABSENT_NOTE}</td></tr>`;   // 첫해 줄엔 늘 (1년 지나도 첫해 수당을 볼 수 있어서)
     all.filter(b => b.kind === 'year').slice(0, 10).forEach(b => {
         const amt = b.formula ? `${(Math.round(b.amt * 10) / 10).toFixed(1)}일` : `${lvNum(b.amt)}일`;
         rows += `<tr><td>${lvFmt(b.arise)}</td><td><b>${amt}</b>${b.formula ? ` <span class="lv-small">(${b.formula})</span>` : ''}</td><td>${payTerm(b.expire)}</td></tr>`;
@@ -311,15 +361,9 @@ function lvCalc() {
         <table class="lv-list-table"><thead><tr><th>생기는 날</th><th>연차</th><th>연차수당 청구기간</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="lv-small">그 뒤로도 2년마다 1일씩 늘어 최대 25일까지 생겨요.</p></details>`;
 
-    // 설명 (맨 아래 따로)
-    const notes = [
-        '※ 연차를 하나도 쓰지 않았다고 보고 계산했습니다.',
-        '※ 결근이 있는 달의 개수만큼 차감하시면 됩니다.',
-        '※ 법에서 출근한 것으로 보는 휴가·휴직(출산전후휴가, 육아휴직, 업무상 재해로 쉰 기간 등)은 결근이 아닙니다.'
-    ];
-    if (fiscal) notes.push('※ 입사한 해의 연차는 일한 날만큼 나눠서 소수점 첫째 자리까지 보여 줍니다. 어림(올림·반올림 등)은 사업장에서 정하시면 됩니다.');
-    notes.push('※ 주 15시간 이상 단시간 근로자는 시간 비례로 계산해야 해서 아직 반영하지 않았습니다.');
-    html += `<div class="lv-notes">${notes.map(n => `<p>${n}</p>`).join('')}</div>`;
+    // 5명 미만·단시간 근로자라면? — 흩어져 있던 ※ 안내를 모음 (문구는 LV_GUIDE에서 고침)
+    html += `<details class="lv-more"><summary>5명 미만·단시간 근로자라면?</summary>
+        <div class="lv2-guide">${LV_GUIDE.map(n => `<p>${n}</p>`).join('')}</div></details>`;
 
     if (!document.getElementById('lvQuit')) {
         box.innerHTML = `<div id="lvTop"></div>
@@ -337,6 +381,7 @@ function lvCalc() {
         el.querySelectorAll('details').forEach((d, i) => { if (openNow[i]) d.open = true; });
     };
     put('lvTop', htmlTop);
+    lvFixBarLabel();
     put('lvBottom', html);
     document.getElementById('lvQuitOut').innerHTML = quit;
     if (end) document.getElementById('lvQuit').open = true;

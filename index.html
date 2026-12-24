@@ -10,7 +10,7 @@
     <!-- 아이폰은 아이콘을 주소별로 오래 기억함: 그림을 바꿀 땐 파일 이름 끝 숫자를 올릴 것 -->
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-2.png">
     <!-- ?v= 버전: styles.css·script.js를 고쳐 올릴 때마다 바꿀 것 (브라우저가 예전 파일을 10분간 섞어 쓰는 것 방지) -->
-    <link rel="stylesheet" href="styles.css?v=20261224b">
+    <link rel="stylesheet" href="styles.css?v=20261224c">
 </head>
 <body data-step="step2">
     <!-- 움직이는 배경 공 (파란 공·초록 공이 화면 전체를 돌며 서로 자리를 바꿈) -->
@@ -795,7 +795,7 @@
         </div>
 
         <div class="lv-calc">
-            <div class="card lv-input">
+            <div class="lv-input">
                 <div class="lv-fields">
                     <div>
                         <label class="xp-label" for="lvHire">입사일</label>
@@ -805,17 +805,18 @@
                         <label class="xp-label" for="lvAt">기준 날짜 <span class="xp-label-sub">처음엔 오늘</span></label>
                         <input type="date" id="lvAt" class="xp-input">
                     </div>
-                    <label class="rp-check"><input type="checkbox" id="lvFiscal">회계연도 기준으로 관리해요</label>
-                    <div id="lvFsRow" hidden>
-                        <label class="xp-label" for="lvFs">회계연도 시작일</label>
-                        <select id="lvFs" class="xp-input"></select>
-                    </div>
                 </div>
-                <p class="rp-note">※ 상시 근로자 5명 미만 사업장은 연차휴가 규정이 적용되지 않습니다.</p>
-                <button type="button" class="rp-reset" onclick="lvReset()">처음부터 다시</button>
+                <div class="lv-opts">
+                    <label class="rp-check"><input type="checkbox" id="lvFiscal">회계연도 기준으로 관리해요</label>
+                    <button type="button" class="rp-reset" onclick="lvReset()">처음부터 다시</button>
+                </div>
+                <div id="lvFsRow" hidden>
+                    <label class="xp-label" for="lvFs">회계연도 시작일</label>
+                    <select id="lvFs" class="xp-input"></select>
+                </div>
             </div>
-            <div class="card lv-result" id="lvResult" hidden></div>
-            <div class="lv-empty" id="lvEmpty"><b>계산 결과</b><span>입사일을 넣으면 여기에 나와요.</span></div>
+            <div class="lv-result" id="lvResult" hidden></div>
+            <div class="lv-empty" id="lvEmpty"><span>입사일을 넣으면 여기에 결과가 나와요.</span></div>
         </div>
     </div>
 
@@ -859,6 +860,6 @@
     <div id="printArea" class="print-only"></div>
 
     <script src="script.js?v=20261223a"></script>
-    <script src="labor.js?v=20261224d"></script>
+    <script src="labor.js?v=20261224e"></script>
 </body>
 </html>

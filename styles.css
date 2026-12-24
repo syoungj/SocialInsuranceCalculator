@@ -6915,3 +6915,129 @@ details.lv-more[open] {
 .lv-doc-btns .lv-doc-btn { flex: 1 1 40%; }
 /* ② 아래 법 조항 이름은 줄을 바꿔서 (li > span 규칙보다 우선) */
 .lv-steps li > .lv-law { display: block; }
+
+/* ===== 연차 계산 새 디자인 (2026-12-24 디자인 지시문) — 연차 화면에서만 ===== */
+#stepLabor.step {
+    max-width: 816px;
+    padding: 24px 28px 72px;
+    color: #14203a;
+    word-break: keep-all;
+}
+#stepLabor .main-hero { padding: 0; }
+#stepLabor .main-title { font-size: 30px; font-weight: 800; color: #14203a; }
+#stepLabor[data-view="leave"] #lvSub { display: none; }
+#stepLabor .lv-calc { display: block; margin-top: 24px; }
+
+/* 입력 — 카드 없이 */
+#stepLabor .lv-input { display: block; }
+#stepLabor .lv-fields { display: grid; gap: 16px 30px; }
+#stepLabor .lv-input .xp-label { font-size: 15px; font-weight: 700; color: #14203a; }
+#stepLabor .lv-input .xp-label-sub { font-weight: 400; color: #4a5770; }
+#stepLabor .lv-input .xp-input,
+#stepLabor .lv-input input[type="date"].xp-input {
+    height: 50px; min-height: 50px; max-height: 50px; line-height: 48px;
+    font-size: 17px; border: 1px solid #8794ae; border-radius: 12px; background: #fff; color: #14203a;
+}
+#stepLabor .lv-opts {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px;
+}
+#stepLabor .lv-opts .rp-check,
+#stepLabor .lv-opts .rp-reset { min-height: 44px; font-size: 15px; font-weight: 400; color: #3b4860; margin: 0; }
+#stepLabor .lv-opts .rp-reset { padding: 0; }
+#stepLabor #lvFsRow { margin-top: 6px; max-width: 360px; }
+@media (min-width: 600px) {
+    #stepLabor .lv-fields { grid-template-columns: 1fr 1fr; }
+}
+
+/* 결과 — 화면에서 유일한 카드 */
+#stepLabor .lv-result { display: block; }
+#stepLabor .lv-empty {
+    margin-top: 32px; padding: 0; border: 0; background: none; font-size: 15px; color: #4a5770;
+}
+#stepLabor .lv2-card {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 52px;
+    margin-top: 32px;
+    padding: clamp(24px, 3.2vw, 36px) clamp(22px, 4vw, 40px);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid #fff;
+    box-shadow: 0 10px 32px rgba(40, 70, 130, 0.1);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+#stepLabor .lv2-left { flex: 0 0 auto; }
+#stepLabor .lv2-right { flex: 1 1 300px; min-width: 0; }
+#stepLabor .lv2-q { margin: 0; font-size: 17px; font-weight: 800; color: #14203a; }
+#stepLabor .lv2-num {
+    margin: 4px 0 0; font-size: clamp(56px, 8vw, 92px); font-weight: 800; line-height: 1.05;
+    color: #3050cf; letter-spacing: -0.03em;
+}
+#stepLabor .lv2-num span { font-size: clamp(26px, 3.8vw, 44px); margin-left: 4px; letter-spacing: 0; }
+#stepLabor .lv2-when { margin: 0 0 4px; font-size: clamp(18px, 2vw, 22px); line-height: 1.5; color: #14203a; }
+#stepLabor .lv2-when b { font-weight: 800; }
+#stepLabor .lv2-sub { margin: 2px 0 0; font-size: 15px; line-height: 1.6; color: #3b4860; }
+#stepLabor .lv2-note {
+    margin: 12px 0 0; font-size: clamp(13px, 1.3vw, 14px); line-height: 1.6; color: #3b4860;
+    padding-left: 1.25em; text-indent: -1.25em;
+}
+#stepLabor .lv2-note + .lv2-note { margin-top: 4px; }
+
+/* 남은 기간 막대 */
+#stepLabor .lv2-bar { margin-top: 18px; }
+#stepLabor .lv2-track {
+    position: relative; height: 14px; border-radius: 7px; background: #3a5bd9;
+}
+#stepLabor .lv2-past {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px 0 0 7px; background: #c3cce0;
+}
+/* 동그라미 가운데가 다닐 수 있는 자리 — 양 끝에서 반지름만큼 안쪽이라 막대 밖으로 잘리지 않음 */
+#stepLabor .lv2-dot-area { position: absolute; left: 12px; right: 12px; top: 50%; }
+#stepLabor .lv2-dot {
+    position: absolute; top: 0; width: 24px; height: 24px; box-sizing: border-box;
+    border: 6px solid #14203a; border-radius: 50%; background: #fff; transform: translate(-50%, -50%);
+}
+#stepLabor .lv2-labels {
+    position: relative; display: flex; justify-content: flex-end; min-height: 26px; margin-top: 10px;
+    font-size: 16px;
+}
+#stepLabor .lv2-at {
+    position: absolute; top: 0; font-weight: 800; color: #14203a; white-space: nowrap;
+    left: calc(12px + (100% - 24px) * var(--p)); transform: translateX(-50%);
+}
+#stepLabor .lv2-at.lv2-at-edge { left: 0; transform: none; }
+#stepLabor .lv2-at.lv2-at-start { left: 0; transform: none; }
+#stepLabor .lv2-remain { color: #3b4860; white-space: nowrap; }
+#stepLabor .lv2-remain b { color: #3050cf; font-weight: 800; }
+
+/* 문장 두 줄 — 카드 없이 */
+#stepLabor .lv2-rows { display: grid; gap: 20px; margin-top: 40px; font-size: clamp(16px, 1.6vw, 17px); }
+#stepLabor .lv2-row { display: grid; gap: 4px; }
+#stepLabor .lv2-k { margin: 0; color: #4a5770; }
+#stepLabor .lv2-v p { margin: 0; line-height: 1.6; color: #14203a; }
+#stepLabor .lv2-v p.lv-small { margin-top: 2px; font-size: 13px; color: #4a5770; }
+#stepLabor .lv2-v b { font-weight: 800; }
+@media (min-width: 600px) {
+    #stepLabor .lv2-row { grid-template-columns: 120px minmax(0, 1fr); gap: 0 16px; }
+}
+
+/* 접히는 칸 — 카드 없이 가는 줄로만 */
+#stepLabor .lv2-folds-top { margin-top: 44px; border-top: 1px solid rgba(60, 85, 140, 0.2); }
+#stepLabor details.lv-more {
+    margin: 0; padding: 0 4px; border-radius: 0; background: none;
+    border-bottom: 1px solid rgba(60, 85, 140, 0.2);
+}
+#stepLabor details.lv-more > summary {
+    min-height: 56px; font-size: 16px; font-weight: 600; color: #14203a; justify-content: space-between;
+}
+#stepLabor details.lv-more > summary::before { display: none; }
+#stepLabor details.lv-more > summary::after {
+    content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin-right: 6px;
+    border-right: 2px solid #3b4860; border-bottom: 2px solid #3b4860;
+    transform: translateY(-3px) rotate(45deg); transition: transform 0.15s;
+}
+#stepLabor details.lv-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+#stepLabor details.lv-more[open] { padding-bottom: 18px; }
+#stepLabor .lv2-guide p {
+    margin: 0 0 6px; padding-left: 1.25em; text-indent: -1.25em; font-size: 14px; line-height: 1.6; color: #3b4860;
+}
+#stepLabor .lv2-tr-note td { font-size: 13px; color: #3b4860; line-height: 1.6; }
