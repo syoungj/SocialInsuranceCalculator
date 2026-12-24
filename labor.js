@@ -506,7 +506,7 @@ function lvDocModel() {
                 { k: 'table', w: [18, 32, 18, 32], rows: info },
                 { k: 'p', r: ['1. 위와 같이 아직 사용하지 않은 연차휴가가 있습니다. 사용할 날짜를 정해 아래 회신란에 적어 ', { t: `${lvDate(due)}까지`, b: true }, ' 회사에 제출해 주세요.'] },
                 { k: 'p', r: [`2. 이 날까지 사용할 날짜를 알려 주지 않으면, 회사가 사용할 날짜를 정해 ${lvDate(it.deadline)}까지 서면으로 알려 드립니다.`] },
-                { k: 'p', r: [`3. 사용 기한(${lvDate(it.expire)})까지 사용하지 않은 연차휴가는 소멸되며, 근로기준법 제61조에 따라 연차수당이 지급되지 않습니다.`] },
+                { k: 'p', r: [`3. 이 안내를 받았음에도 사용 기한(${lvDate(it.expire)})까지 사용하지 않은 연차휴가는 소멸되며, 근로기준법 제61조에 따라 연차수당이 지급되지 않습니다.`] },
                 ...sign,
                 { k: 'cut', t: '✂  아래를 적어서 회사에 제출해 주세요' },
                 { k: 'h2', t: '연차휴가 사용 날짜 회신' },
@@ -697,10 +697,11 @@ function lvDocHwpHtml(m) {
         if (b.k === 'gap') return P('', '&nbsp;');
         if (b.k === 'cut') return P('text-align:center;margin-top:14pt;margin-bottom:6pt;color:#555555;', '- - - - - - - -  ' + E(b.t) + '  - - - - - - - -');
         if (b.k === 'table') {
-            const cols = b.w.map(w => `<col width="${w}%">`).join('');
+            const w = b.w;
+            const cols = w.map(x => `<col width="${x}%">`).join('');
             return `<table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:6pt;">${cols}` + b.rows.map(r => '<tr>' + r.map((c, i) =>
-                c.th !== undefined ? `<td width="${b.w[i]}%" style="${cell}"><p style="text-align:center;margin:0;"><b>${E(c.th)}</b></p></td>`
-                : `<td width="${b.w[i]}%" style="${cell}"><p style="margin:0;${c.c ? 'text-align:center;' : ''}">${runs(c.r) || '&nbsp;'}</p></td>`).join('') + '</tr>').join('') + '</table>';
+                c.th !== undefined ? `<td width="${w[i]}%" style="${cell}"><p style="text-align:center;margin:0;"><b>${E(c.th)}</b></p></td>`
+                : `<td width="${w[i]}%" style="${cell}"><p style="margin:0;${c.c ? 'text-align:center;' : ''}">${runs(c.r) || '&nbsp;'}</p></td>`).join('') + '</tr>').join('') + '</table>';
         }
         return '';
     }).join('');
@@ -721,6 +722,27 @@ async function lvDocHangul(kind, btn) {
         const doc = lvRhwp.HwpDocument.createEmpty();
         doc.createBlankDocument();
         doc.pasteHtml(0, 0, 0, lvDocHwpHtml(m));
+        // 줄 나눔을 글자 단위 → 어절(낱말) 단위로: '제61조'가 줄 끝에서 갈라지지 않게
+        // 붙여 넣은 표는 칸 너비가 똑같이 나뉘어서, 서면에 정한 칸 비율(b.w)로 다시 맞춤
+        const tables = m.blocks.filter(b => b.k === 'table' || b.k === 'box');   // 상자(box)도 한글에선 1칸 표
+        let t = 0;
+        for (let i = 0, n = doc.getParagraphCount(0); i < n; i++) {
+            try { doc.applyParaFormat(0, i, '{"koreanBreakUnit":0}'); } catch (e) { /* 표 문단 등은 건너뜀 */ }
+            let isTable = true;
+            try { doc.getTableProperties(0, i, 0); } catch (e) { isTable = false; }
+            if (!isTable) continue;
+            const tb = tables[t++];
+            if (!tb || tb.k !== 'table') continue;
+            const w = tb.w;
+            try {
+                const cur = w.map((_, c) => JSON.parse(doc.getCellProperties(0, i, 0, c)).width);
+                const total = cur.reduce((a, x) => a + x, 0);
+                const delta = w.map((x, c) => Math.round(total * x / 100) - cur[c]);
+                const list = [];
+                for (let r = 0; r < tb.rows.length; r++) delta.forEach((d, c) => { if (d) list.push({ cellIdx: r * w.length + c, widthDelta: d }); });
+                doc.resizeTableCells(0, i, 0, JSON.stringify(list));
+            } catch (e) { /* 너비 조절이 안 되면 똑같은 너비로 둠 */ }
+        }
         const bytes = kind === 'hwp' ? doc.exportHwp() : doc.exportHwpx();
         if (doc.free) doc.free();
         const type = kind === 'hwp' ? 'application/x-hwp' : 'application/hwp+zip';
