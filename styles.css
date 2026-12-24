@@ -6909,3 +6909,9 @@ details.lv-more[open] {
     font-weight: 700;
     text-decoration: underline;
 }
+
+/* 서면 받기 단추 4개(PC) — 두 줄로 */
+.lv-doc-btns { flex-wrap: wrap; }
+.lv-doc-btns .lv-doc-btn { flex: 1 1 40%; }
+/* ② 아래 법 조항 이름은 줄을 바꿔서 (li > span 규칙보다 우선) */
+.lv-steps li > .lv-law { display: block; }

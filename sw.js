@@ -34,6 +34,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // 한글 파일 부품(약 30MB)은 저장해 두지 않음 — 브라우저 기본 방식에 맡김
+  if (new URL(req.url).pathname.includes('/lib/rhwp/')) return;
   const fresh = req.mode === 'navigate'
     ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })
     : new Request(req, { cache: 'no-cache' });

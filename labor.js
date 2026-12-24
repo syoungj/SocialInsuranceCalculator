@@ -450,11 +450,16 @@ function lvDocInner() {
         </div>
         ${info}
         <p class="lv-small">비워 둔 칸은 빈 줄로 나와요. 출력해서 손으로 적어도 돼요.</p>
-        <div class="lv-doc-btns">
+        ${lvIsTouch() ? `<div class="lv-doc-btns">
+            <button type="button" class="lv-doc-btn" onclick="lvDocPdf()">PDF 받기</button>
+        </div>
+        <p class="lv-small">워드·한글 파일은 PC에서 받을 수 있어요.</p>` : `<div class="lv-doc-btns">
             <button type="button" class="lv-doc-btn" onclick="lvDocPdf()">PDF 받기</button>
             <button type="button" class="lv-doc-btn" onclick="lvDocWord()">워드 받기</button>
+            <button type="button" class="lv-doc-btn" onclick="lvDocHangul('hwp', this)">한글 받기 (.hwp)</button>
+            <button type="button" class="lv-doc-btn" onclick="lvDocHangul('hwpx', this)">한글 받기 (.hwpx)</button>
         </div>
-        <p class="lv-small">워드 파일은 한글(HWP) 프로그램에서도 열려요.</p>`;
+        <p class="lv-small">옛날 한글은 .hwp, 한글 2014 이후는 둘 다 열려요.</p>`}`;
 }
 
 function lvDocSet(k, v) {
@@ -647,12 +652,16 @@ function lvDocxBlob(m) {
 }
 
 // 휴대폰은 공유 창(파일에 저장·카톡 등), PC는 바로 내려받기 — PDF 저장과 같은 방식
+function lvIsTouch() { return window.matchMedia('(pointer: coarse)').matches; }
+
 function lvDocWord() {
     const m = lvDocModel();
-    const file = new File([lvDocxBlob(m)], `${m.file}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: m.file }).catch(() => {});
+    lvDocSave(new File([lvDocxBlob(m)], `${m.file}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), m.file);
+}
+
+function lvDocSave(file, title) {
+    if (lvIsTouch() && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title }).catch(() => {});
         return;
     }
     const url = URL.createObjectURL(file);
@@ -665,6 +674,64 @@ function lvDocWord() {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+
+// ----- 한글 파일 (2026-12-24) -----
+// 공개 부품 rhwp(MIT, lib/rhwp/)로 브라우저 안에서 .hwp/.hwpx를 만듦. 서버로 보내지 않음.
+// 부품이 커서(약 30MB) PC에서 한글 단추를 처음 누를 때만 내려받음. 폰에는 단추를 두지 않음.
+// rhwp는 화면용 class 꾸밈을 못 읽어서, 꾸밈을 글 안에 직접 적은 HTML을 따로 만듦
+function lvDocHwpHtml(m) {
+    const E = lvEsc;
+    const t = v => E(v).replace(/ {2,}/g, s => '&nbsp;'.repeat(s.length));
+    const runs = rs => rs.map(x => typeof x === 'string' ? t(x)
+        : x.blank ? '_'.repeat(Math.max(4, Math.round(x.blank * 0.9)))
+        : x.b ? `<b>${t(x.t)}</b>` : t(x.t)).join('');
+    const P = (st, h) => `<p style="font-family:'맑은 고딕';font-size:10.5pt;margin:0;${st}">${h}</p>`;
+    const cell = 'border:0.4pt solid #000000;padding:2pt 5pt;font-size:10.5pt;height:22pt;';
+    return m.blocks.map(b => {
+        if (b.k === 'title') return P('text-align:center;margin-bottom:4pt;', `<span style="font-size:17pt;font-weight:bold;">${E(b.t)}</span>`);
+        if (b.k === 'sub') return P('text-align:center;color:#555555;font-size:10pt;margin-bottom:10pt;', E(b.t));
+        if (b.k === 'h2') return P('text-align:center;margin-top:8pt;margin-bottom:6pt;', `<span style="font-size:13pt;font-weight:bold;">${E(b.t)}</span>`);
+        if (b.k === 'p') return P('margin-top:8pt;line-height:160%;', runs(b.r));
+        if (b.k === 'right') return P('text-align:right;margin-top:6pt;', runs(b.r));
+        if (b.k === 'box') return `<table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:10pt;"><tr><td style="border:0.4pt solid #000000;padding:6pt;"><p style="margin:0;">${runs(b.r)}</p></td></tr></table>`;
+        if (b.k === 'gap') return P('', '&nbsp;');
+        if (b.k === 'cut') return P('text-align:center;margin-top:14pt;margin-bottom:6pt;color:#555555;', '- - - - - - - -  ' + E(b.t) + '  - - - - - - - -');
+        if (b.k === 'table') {
+            const cols = b.w.map(w => `<col width="${w}%">`).join('');
+            return `<table border="1" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:6pt;">${cols}` + b.rows.map(r => '<tr>' + r.map((c, i) =>
+                c.th !== undefined ? `<td width="${b.w[i]}%" style="${cell}"><p style="text-align:center;margin:0;"><b>${E(c.th)}</b></p></td>`
+                : `<td width="${b.w[i]}%" style="${cell}"><p style="margin:0;${c.c ? 'text-align:center;' : ''}">${runs(c.r) || '&nbsp;'}</p></td>`).join('') + '</tr>').join('') + '</table>';
+        }
+        return '';
+    }).join('');
+}
+
+let lvRhwp = null;
+async function lvDocHangul(kind, btn) {
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = lvRhwp ? '만드는 중…' : '처음 한 번 준비 중…';
+    try {
+        if (!lvRhwp) {
+            const mod = await import('./lib/rhwp/rhwp.js');
+            await mod.default();
+            lvRhwp = mod;
+        }
+        const m = lvDocModel();
+        const doc = lvRhwp.HwpDocument.createEmpty();
+        doc.createBlankDocument();
+        doc.pasteHtml(0, 0, 0, lvDocHwpHtml(m));
+        const bytes = kind === 'hwp' ? doc.exportHwp() : doc.exportHwpx();
+        if (doc.free) doc.free();
+        const type = kind === 'hwp' ? 'application/x-hwp' : 'application/hwp+zip';
+        lvDocSave(new File([bytes], `${m.file}.${kind}`, { type }), m.file);
+    } catch (e) {
+        alert('한글 파일을 만들지 못했어요. PDF나 워드로 받아 주세요.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+    }
+}
 
 // ② 회사가 연차일을 정하는 근거 — 화면엔 조항 이름만, i를 누르면 쉬운 말 요지 + 법령 사이트 링크 (2026-12-23)
 const LV_LAW = {
