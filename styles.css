@@ -7049,3 +7049,19 @@ details.lv-more[open] {
 #stepLabor .lv2-part .lv2-sub { margin-top: 0; }
 #stepLabor .lv2-sum { margin: 6px 0 0; font-size: 17px; color: #3b4860; }
 #stepLabor .lv2-sum b { font-weight: 800; }
+
+/* 연차 연도별 표: 청구기간 끝난 줄(흐리게)·더 보기·합계 두 줄 — 2026-12-29 */
+#stepLabor .lv-list-table tr.lv2-tr-old td { color: #8a93a8; }
+#stepLabor .lv2-tr-more td { text-align: center; padding: 6px 0; }
+#stepLabor .lv2-more-btn {
+    border: 1px solid rgba(60, 85, 140, 0.3);
+    background: transparent;
+    color: #3050cf;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+}
+#stepLabor .lv2-totals { margin: 14px 0 6px; }
+#stepLabor .lv2-totals p { margin: 4px 0; font-size: 15px; }
+#stepLabor .lv2-totals b { color: #3050cf; }

@@ -365,18 +365,40 @@ function lvCalc() {
     let rows = '';
     // 연차수당 청구기간: 사용 기한 다음 날부터 3년 (임금채권 소멸시효) — 2026-12-23 사용자 요청
     const lvDot = t => { const [y, m, d] = lvYMD(t); return `${y}.${m}.${d}`; };
-    const payTerm = exp => { const f = lvAddDays(exp, 1); return `${lvDot(f)}<br>~ ${lvDot(lvAddDays(lvAddMonths(f, 36), -1))}`; };
-    if (months.length) rows += `<tr><td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td><td>${payTerm(months[0].expire)}</td></tr>`
-    if (months.length) rows += `<tr class="lv2-tr-note"><td colspan="3">${LV_ABSENT_NOTE}</td></tr>`;   // 첫해 줄엔 늘 (1년 지나도 첫해 수당을 볼 수 있어서)
+    const claimEnd = exp => lvAddDays(lvAddMonths(lvAddDays(exp, 1), 36), -1);
+    const payTerm = exp => `${lvDot(lvAddDays(exp, 1))}<br>~ ${lvDot(claimEnd(exp))}`;
+    // 합계 기준일: 퇴사일을 넣었으면 퇴사일, 아니면 기준 날짜 — 2026-12-29
+    const upto = end || at;
+    const old = exp => claimEnd(exp) < upto;   // 청구기간이 이미 끝난 줄 → 흐리게, 처음엔 접어 둠
+    let oldCount = 0;
+    const tr = (isOld, cls, inner) => { if (isOld) oldCount++; return `<tr class="${[cls, isOld ? 'lv2-tr-old' : ''].filter(Boolean).join(' ')}"${isOld ? ' hidden' : ''}>${inner}</tr>`; };
+    if (months.length) {
+        const o = old(months[0].expire);
+        rows += tr(o, '', `<td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td><td>${payTerm(months[0].expire)}</td>`);
+        rows += `<tr class="lv2-tr-note${o ? ' lv2-tr-old' : ''}"${o ? ' hidden' : ''}><td colspan="3">${LV_ABSENT_NOTE}</td></tr>`;   // 첫해 줄엔 늘
+    }
     // 기준 날짜까지 생긴 것 + 다음 1개는 모두 보여 줌 (오래 다닌 사람도 지금까지 나오게, 최소 10줄) — 2026-12-29
     const yearsAll = all.filter(b => b.kind === 'year');
     const shown = Math.max(10, yearsAll.filter(b => b.arise <= at).length + 1);
     yearsAll.slice(0, shown).forEach(b => {
         const amt = b.formula ? `${(Math.round(b.amt * 10) / 10).toFixed(1)}일` : `${lvNum(b.amt)}일`;
-        rows += `<tr><td>${lvFmt(b.arise)}</td><td><b>${amt}</b>${b.formula ? ` <span class="lv-small">(${b.formula})</span>` : ''}</td><td>${payTerm(b.expire)}</td></tr>`;
+        rows += tr(old(b.expire), '', `<td>${lvFmt(b.arise)}</td><td><b>${amt}</b>${b.formula ? ` <span class="lv-small">(${b.formula})</span>` : ''}</td><td>${payTerm(b.expire)}</td>`);
     });
+    // 오래 다닌 사람: 청구기간이 끝난 줄은 처음엔 숨기고 [더 보기] — 2026-12-29 사용자 요청 (폰에서 너무 길어서)
+    const moreRow = oldCount ? `<tr class="lv2-tr-more"><td colspan="3"><button type="button" class="lv2-more-btn" onclick="const t=this.closest('tbody');t.querySelectorAll('.lv2-tr-old').forEach(r=>r.hidden=false);this.closest('tr').remove()">청구기간이 끝난 연차 ${oldCount}줄 더 보기</button></td></tr>` : '';
+    // 합계 두 줄 — 퇴직 때 빠진 연차가 있는지 확인용 (2026-12-29 사용자 요청)
+    const got = list.filter(x => x.arise <= upto);
+    const r1 = v => Math.round(v * 10) / 10;
+    const total = r1(got.reduce((t, x) => t + x.amt, 0));
+    const claim = r1(got.filter(x => !old(x.expire)).reduce((t, x) => t + x.amt, 0));
+    const totals = got.length ? `<div class="lv2-totals">
+            <p>입사일부터 ${lvDate(upto)}까지 생긴 연차: <b>총 ${lvNum(total)}일</b></p>
+            <p>이 중 아직 수당을 청구할 수 있는 연차: <b>${lvNum(claim)}일</b></p>
+            <p class="lv-small">청구기간(3년)이 끝나지 않은 연차예요. 아직 쓸 수 있는 연차도 들어 있어요. 쓴 연차는 빼지 않았어요.</p>
+        </div>` : '';
     html += `<details class="lv-more"><summary>연도별로 모두 보기</summary>
-        <table class="lv-list-table"><thead><tr><th>생기는 날</th><th>연차</th><th>연차수당 청구기간</th></tr></thead><tbody>${rows}</tbody></table>
+        <table class="lv-list-table"><thead><tr><th>생기는 날</th><th>연차</th><th>연차수당 청구기간</th></tr></thead><tbody>${moreRow}${rows}</tbody></table>
+        ${totals}
         <p class="lv-small">그 뒤로도 2년마다 1일씩 늘어 최대 25일까지 생겨요.</p></details>`;
 
     // 5명 미만·단시간 근로자라면? — 흩어져 있던 ※ 안내를 모음 (문구는 LV_GUIDE에서 고침)
