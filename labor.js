@@ -368,7 +368,10 @@ function lvCalc() {
     const payTerm = exp => { const f = lvAddDays(exp, 1); return `${lvDot(f)}<br>~ ${lvDot(lvAddDays(lvAddMonths(f, 36), -1))}`; };
     if (months.length) rows += `<tr><td>${lvFmt(months[0].arise)}<br>~ ${lvFmt(months[months.length - 1].arise)}</td><td>매달 ${hireDay}일에 1일씩<br><b>최대 ${months.length}일</b></td><td>${payTerm(months[0].expire)}</td></tr>`
     if (months.length) rows += `<tr class="lv2-tr-note"><td colspan="3">${LV_ABSENT_NOTE}</td></tr>`;   // 첫해 줄엔 늘 (1년 지나도 첫해 수당을 볼 수 있어서)
-    all.filter(b => b.kind === 'year').slice(0, 10).forEach(b => {
+    // 기준 날짜까지 생긴 것 + 다음 1개는 모두 보여 줌 (오래 다닌 사람도 지금까지 나오게, 최소 10줄) — 2026-12-29
+    const yearsAll = all.filter(b => b.kind === 'year');
+    const shown = Math.max(10, yearsAll.filter(b => b.arise <= at).length + 1);
+    yearsAll.slice(0, shown).forEach(b => {
         const amt = b.formula ? `${(Math.round(b.amt * 10) / 10).toFixed(1)}일` : `${lvNum(b.amt)}일`;
         rows += `<tr><td>${lvFmt(b.arise)}</td><td><b>${amt}</b>${b.formula ? ` <span class="lv-small">(${b.formula})</span>` : ''}</td><td>${payTerm(b.expire)}</td></tr>`;
     });
