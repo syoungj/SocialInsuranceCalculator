@@ -7065,3 +7065,14 @@ details.lv-more[open] {
 #stepLabor .lv2-totals { margin: 14px 0 6px; }
 #stepLabor .lv2-totals p { margin: 4px 0; font-size: 15px; }
 #stepLabor .lv2-totals b { color: #3050cf; }
+
+/* 상세 계산 등 위 전환 단추에 "연차 계산" 추가 → 5개 (2026-12-30) */
+#xpSwitch {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (min-width: 900px) {
+    #xpSwitch { max-width: 680px; }
+}
+@media (max-width: 480px) {
+    #xpSwitch .calc-switch-btn { font-size: 13px; padding-left: 2px; padding-right: 2px; letter-spacing: -0.02em; }
+}

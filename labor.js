@@ -392,10 +392,13 @@ function lvCalc() {
     const got = list.filter(x => x.arise <= upto && !(preMonthLaw && x.kind === 'month'));
     const r1 = v => Math.round(v * 10) / 10;
     const total = r1(got.reduce((t, x) => t + x.amt, 0));
+    // 회계연도일 때 비교용: 같은 날까지 입사일 기준으로 센 총일수 (사실만, 정산 문장은 노무사님 확인 전이라 안 넣음 — 2026-12-30)
+    const hireTotal = fiscal ? r1(lvBuckets(hire, 'hire', fsMonth, upto).filter(x => x.arise <= upto && !(preMonthLaw && x.kind === 'month')).reduce((t, x) => t + x.amt, 0)) : 0;
     const claim = r1(got.filter(x => !old(x.expire)).reduce((t, x) => t + x.amt, 0));
     const totals = got.length ? `<div class="lv2-totals">
             <p>입사일부터 ${lvDate(upto)}까지 생긴 연차: <b>총 ${lvNum(total)}일</b></p>
             <p>이 중 아직 수당을 청구할 수 있는 연차: <b>${lvNum(claim)}일</b></p>
+            ${fiscal ? `<p>입사일 기준으로 세면 <b>${lvNum(hireTotal)}일</b>이에요.</p>` : ''}
             <p class="lv-small">청구기간(3년)이 끝나지 않은 연차예요. 아직 쓸 수 있는 연차도 들어 있어요. 쓴 연차는 빼지 않았어요.</p>
             ${hire <= Date.UTC(2011, 5, 30) ? '<p class="lv-small">2011년 7월 전에는 회사 규모에 따라 연차 규정이 달랐어요. 오래전 연차 일수는 실제와 다를 수 있어요.</p>' : ''}
         </div>` : '';
